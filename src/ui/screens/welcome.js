@@ -33,7 +33,9 @@ function intro(ctx, ui) {
       h('li', null, h('strong', null, 'Hypothesize.'), ' You see what we think the cause is, and the evidence for it. You decide if it’s right.'),
       h('li', null, h('strong', null, 'Fix.'), ' Explanations grounded in your slides, from a different angle whenever you need one.'),
       h('li', null, h('strong', null, 'Verify.'), ' A gap only counts as closed after a check written by the course team.')),
-    h('p', { class: 'muted small' }, 'This is an early research prototype built by Team 5 for testing with students. The AI is simulated in this version.'),
+    h('p', { class: 'muted small' }, ctx.simulated
+      ? 'This is an early research prototype built by Team 5 for testing with students. The AI is simulated in this version.'
+      : 'This is an early research prototype built by Team 5. It uses a live AI model (OpenAI), which can make mistakes: check its answers against your material.'),
     h('div', { class: 'row end' }, button('Continue', { variant: 'primary', iconName: 'arrow', onClick: () => { ui.step = 1; ctx.rerender(); } })));
 }
 
@@ -67,6 +69,7 @@ function participation(ctx, ui) {
         h('li', null, 'Learning events: which questions you answered, which gaps you confirmed or rejected, which checks you passed.'),
         h('li', null, 'Your answers to the optional feedback form.'),
         h('li', null, 'Not recorded for research: the text of your chat messages, your written reasoning, or the content of material you upload.'),
+        ctx.simulated ? null : h('li', null, h('strong', null, 'Live AI: '), 'to answer you, the text you submit (answers, reasoning, chat messages and the text of material you add) is sent to OpenAI, an external AI provider. Don’t include personal information. Live AI needs a participant code from the team.'),
         h('li', null, 'Everything is stored in this browser. You can download or delete it in Settings.'))),
     h('div', { class: 'row end' },
       button('Continue without a code', { variant: 'secondary', onClick: () => finish(false) }),

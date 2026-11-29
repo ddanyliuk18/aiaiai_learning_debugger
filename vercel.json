@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "cleanUrls": false,
+  "functions": {
+    "api/ai.js": { "maxDuration": 60 }
+  },
   "headers": [
     {
       "source": "/((?!prototype2\\.html).*)",

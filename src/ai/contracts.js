@@ -89,6 +89,8 @@ export const AnswerPayload = S.object({
   dontKnow: S.boolean(),
   skipped: S.boolean(),
   confidence: S.optional(S.nullable(S.enum(['sure', 'unsure', 'guess', 'unspecified']))),
+  // Live mode only: the student's optional one-line reasoning, used to interpret the answer.
+  reasoning: S.optional(S.nullable(S.string({ max: 600 }))),
 });
 
 export const AnswerEvaluation = S.object({
@@ -99,12 +101,22 @@ export const AnswerEvaluation = S.object({
   assessedBy: S.enum(['answer_key', 'keyword_rubric', 'model', 'none']),
 });
 
+// Live mode: diagnostic questions are generated per student, so the browser keeps their answer
+// keys with the diagnostic record and sends them back with each answer (the server is stateless).
+// Keys are never rendered. They only grade the student's own diagnostic, never a formal check.
+export const AnswerKey = S.object({
+  correctOptionId: S.nullable(S.string({ max: 40 })),
+  rubric: S.nullable(S.string({ max: 600 })),
+  optionNotes: S.array(S.object({ optionId: S.string({ max: 40 }), note: S.string({ max: 300 }) }), { max: 6 }),
+});
+
 export const NextStep = S.object({
   type: S.enum(['question', 'complete']),
   reason: S.optional(S.nullable(S.enum(['core', 'follow_up']))),
   parentQuestionId: S.optional(S.nullable(S.string())),
   whyAsked: S.optional(S.nullable(S.string({ max: 300 }))),
   question: S.optional(S.nullable(DiagnosticQuestion)),
+  answerKey: S.optional(S.nullable(AnswerKey)),
 });
 
 export const Evidence = S.object({ answerId: id(), questionId: id(), observation: S.string({ max: 300 }) });
@@ -165,7 +177,64 @@ export const ExtractedConcept = S.object({
   sources: S.array(SourceRef),
   prerequisites: S.array(S.string()),
   diagnosable: S.boolean(),
+  // Live mode: prerequisites the model inferred (not stated in the material), and a definition.
+  inferredPrerequisites: S.optional(S.array(S.string())),
+  definition: S.optional(S.nullable(S.string({ max: 600 }))),
 });
+
+// ---------- live-mode context ----------
+// The live server is stateless: the browser sends the small slice of material and diagnostic
+// state that a request needs (never the whole lecture), and the server validates every
+// reference the model makes against exactly this slice.
+export const SourcePassage = S.object({
+  ref: S.string({ min: 1, max: 12 }),
+  materialId: id(),
+  page: S.number(),
+  label: text(160),
+  text: S.string({ min: 1, max: 4000 }),
+});
+
+export const ConceptBrief = S.object({
+  id: id(),
+  name: text(160),
+  summary: S.string({ max: 600 }),
+  prerequisites: S.array(id(), { max: 8 }),
+  materialId: S.nullable(S.string({ max: 80 })),
+  pages: S.array(S.number(), { max: 12 }),
+  diagnosable: S.boolean(),
+});
+
+export const LiveQuestion = S.object({
+  id: id(),
+  kind: S.enum(['mcq', 'open']),
+  prompt: text(800),
+  options: S.optional(S.array(Option, { min: 2, max: 6 })),
+  placeholder: S.optional(S.nullable(S.string({ max: 200 }))),
+  conceptId: S.nullable(S.string({ max: 80 })),
+  purpose: S.optional(S.nullable(S.string({ max: 300 }))),
+  origin: S.optional(S.string({ max: 40 })),
+  reason: S.enum(['core', 'follow_up']),
+  parentQuestionId: S.optional(S.nullable(S.string({ max: 80 }))),
+  answerKey: AnswerKey,
+});
+
+export const Knowledge = S.object({
+  materials: S.array(S.object({ id: id(), title: S.string({ max: 300 }), unitLabel: S.enum(['Slide', 'Page', 'Part']) }), { max: 12 }),
+  concepts: S.array(ConceptBrief, { max: 60 }),
+  passages: S.array(SourcePassage, { max: 24 }),
+  topic: S.optional(S.nullable(S.object({ id: id(), title: text(160), conceptIds: S.array(id(), { max: 30 }) }))),
+  questionBank: S.optional(S.array(LiveQuestion, { max: 12 })),
+  answers: S.optional(S.array(S.object({
+    questionId: id(), outcome: S.nullable(S.string({ max: 40 })), choiceId: S.nullable(S.string({ max: 40 })),
+    dontKnow: S.boolean(), skipped: S.boolean(), confidence: S.nullable(S.string({ max: 20 })),
+  }), { max: 12 })),
+  gap: S.optional(S.nullable(S.object({
+    statement: S.string({ max: 600 }),
+    symptomConceptIds: S.array(id(), { max: 6 }),
+    evidence: S.array(S.string({ max: 300 }), { max: 8 }),
+  }))),
+});
+const LiveKnowledge = S.optional(Knowledge);
 
 const StudentContext = S.optional(S.any());
 const GapRef = S.object({ id: id(), conceptId: id(), cause: S.optional(S.nullable(S.string())), misconceptionId: S.optional(S.nullable(S.string())) });
@@ -174,8 +243,17 @@ const GapRef = S.object({ id: id(), conceptId: id(), cause: S.optional(S.nullabl
 export const OPERATIONS = {
   analyzeMaterial: {
     skill: 'materialAnalyzer',
-    request: S.object({ material: S.object({ id: id(), kind: S.string(), title: S.string({ max: 300 }) }) }),
-    response: S.object({ materialId: id(), status: S.enum(['prepared', 'analyzed']), note: S.string({ max: 600 }), concepts: S.array(ExtractedConcept) }),
+    request: S.object({
+      material: S.object({ id: id(), kind: S.string(), title: S.string({ max: 300 }), unitLabel: S.optional(S.enum(['Slide', 'Page', 'Part'])) }),
+      // Live mode: extracted text per page/part (pdf.js in the browser, or split pasted text).
+      pages: S.optional(S.array(S.object({ page: S.number(), text: S.string({ max: 6000 }) }), { max: 400 })),
+      truncated: S.optional(S.boolean()),
+    }),
+    response: S.object({
+      materialId: id(), status: S.enum(['prepared', 'analyzed']), note: S.string({ max: 600 }), concepts: S.array(ExtractedConcept),
+      suggestedTopics: S.optional(S.array(S.object({ title: text(160), conceptIds: S.array(id(), { max: 12 }) }), { max: 6 })),
+      warnings: S.optional(S.array(S.string({ max: 300 }), { max: 5 })),
+    }),
   },
   extractConcepts: {
     skill: 'materialAnalyzer',
@@ -184,8 +262,8 @@ export const OPERATIONS = {
   },
   startDiagnostic: {
     skill: 'diagnosticInterviewer',
-    request: S.object({ topicId: id(), studentContext: StudentContext }),
-    response: S.object({ coreQuestionIds: S.array(id(), { min: 1, max: 20 }), first: NextStep }),
+    request: S.object({ topicId: id(), studentContext: StudentContext, knowledge: LiveKnowledge }),
+    response: S.object({ coreQuestionIds: S.array(id(), { min: 1, max: 20 }), first: NextStep, questionBank: S.optional(S.array(LiveQuestion, { max: 12 })) }),
   },
   submitDiagnosticAnswer: {
     skill: 'diagnosticInterviewer',
@@ -196,6 +274,7 @@ export const OPERATIONS = {
       question: S.object({ id: id(), reason: S.enum(['core', 'follow_up']) }),
       answer: AnswerPayload,
       followUpBudget: S.number(),
+      knowledge: LiveKnowledge,
     }),
     response: S.object({ evaluation: AnswerEvaluation, next: NextStep }),
   },
@@ -213,25 +292,27 @@ export const OPERATIONS = {
         parentQuestionId: S.nullable(S.string()), choiceId: S.nullable(S.string()),
         text: S.nullable(S.string({ max: 2000 })), dontKnow: S.boolean(), skipped: S.boolean(),
         confidence: S.nullable(S.string()), evaluation: S.nullable(S.any()),
-      })),
+        reasoning: S.optional(S.nullable(S.string({ max: 600 }))),
+      }), { max: 12 }),
       studentContext: StudentContext,
+      knowledge: LiveKnowledge,
     }),
     response: S.object({ hypotheses: S.array(GapHypothesis) }),
   },
   generateExplanation: {
     skill: 'explanationStrategist',
-    request: S.object({ gap: GapRef, strategy: S.optional(S.nullable(S.string())), previousStrategies: S.array(S.string()), studentContext: StudentContext }),
+    request: S.object({ gap: GapRef, strategy: S.optional(S.nullable(S.string())), previousStrategies: S.array(S.string()), studentContext: StudentContext, knowledge: LiveKnowledge }),
     response: Explanation,
   },
   generateAlternativeExplanation: {
     skill: 'explanationStrategist',
-    request: S.object({ gap: GapRef, previousStrategies: S.array(S.string()), request: S.enum(['different', 'example', 'prerequisite', 'unclear', 'visual']), studentContext: StudentContext }),
+    request: S.object({ gap: GapRef, previousStrategies: S.array(S.string()), request: S.enum(['different', 'example', 'prerequisite', 'unclear', 'visual']), studentContext: StudentContext, knowledge: LiveKnowledge }),
     response: Explanation,
   },
   generatePracticeTask: {
     skill: 'practiceEvaluator',
     request: S.object({ gap: GapRef, triedTaskIds: S.array(S.string()) }),
-    response: S.object({ task: S.nullable(PracticeTask), reason: S.nullable(S.enum(['exhausted', 'disabled'])) }),
+    response: S.object({ task: S.nullable(PracticeTask), reason: S.nullable(S.enum(['exhausted', 'disabled', 'none_authored'])) }),
   },
   evaluatePracticeAnswer: {
     skill: 'practiceEvaluator',
@@ -246,6 +327,7 @@ export const OPERATIONS = {
       message: S.string({ min: 1, max: 2000 }),
       recent: S.array(S.object({ role: S.enum(['student', 'companion']), text: S.string({ max: 2000 }) }), { max: 12 }),
       studentContext: StudentContext,
+      knowledge: LiveKnowledge,
     }),
     response: S.object({
       text: text(2000),

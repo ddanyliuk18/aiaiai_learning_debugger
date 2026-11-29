@@ -1,7 +1,9 @@
 # Architecture
 
-Vanilla ES modules, no framework, no build, no npm dependencies. The product rules live in
-plain functions that run in Node tests, and the UI is a thin layer on top.
+Vanilla ES modules, no framework, no build. The browser code has no npm dependencies (pdf.js
+is vendored); the server function uses the official `openai` SDK. The product rules live in
+plain functions that run in Node tests, and the UI is a thin layer on top. Live AI is described
+in [AI_INTEGRATION.md](AI_INTEGRATION.md).
 
 ```
  UI screens (src/ui/screens)          ← render state, collect input, no business rules
@@ -112,7 +114,8 @@ The response envelope from the live server is `{ ok: true, data, meta }` or
 ### Providers
 
 - **Mock** (`providers/mock.js`): deterministic rules over `src/content/lecture2.js`. Every response carries `meta.simulated = true`. It refuses to analyze unknown material (`unsupported_in_demo`) rather than pretend. Latency is simulated so loading states are exercised.
-- **Remote** (`providers/remote.js`): `POST /api/ai` with an `X-Participant-Code` header and a timeout. It never calls OpenAI from the browser and never falls back to mock data.
+- **Remote** (`providers/remote.js`): `POST /api/ai` with an `X-Participant-Code` header and a timeout. It never calls OpenAI from the browser, never retries by itself and never falls back to mock data. Practice operations are served locally from the authored bank (`providers/practiceBank.js`), never by a model.
+- In live mode the workflow adds an optional `knowledge` context to requests (`src/app/knowledge.js`): the relevant concepts, a few source passages within a character budget, and for diagnostics the question bank with answer keys. All of it is validated by the shared contracts on both sides.
 
 ## Specialized AI skills
 
@@ -132,8 +135,10 @@ model, not separate agents. The Student State Manager is already implemented det
 | `participant`, `session`, `sessionCount` | pseudonymous participant and session tracking |
 | `companion`, `prefs`, `devConfig`, `manualResearch` | preferences and research imports |
 
-Uploaded PDFs are **not stored**, only their name and size. Pasted text is stored only if
-the student ticks "keep a copy". Settings → *Reset demo data* clears everything.
+Uploaded PDFs are **not stored**, only their name and size. In demo mode pasted text is stored
+only if the student ticks "keep a copy". In live mode the **extracted text** of each material
+(PDF pages or parts of pasted text) is kept in the browser so answers can cite and show it.
+Settings → *Reset demo data* clears everything.
 
 Server persistence is not implemented. The participant export (Settings → *Download my
 data*) and the Research view import bridge the gap during testing.

@@ -62,7 +62,9 @@ export function topicScreen(ctx, topicId) {
         h('li', null, 'Afterwards you’ll see what we think is going on, with the evidence, and you decide whether it’s right.')),
       ui.error ? errorPanel(ui.error, { onRetry: start }) : null,
       h('div', { class: 'row' }, button('Start the investigation', { variant: 'primary', iconName: 'lens', busy: ctx.isBusy('start'), onClick: start })),
-      topic.custom ? h('p', { class: 'muted small' }, 'This is your own topic. In demo mode there are no questions for it yet. You’ll see a clear message if that’s the case.') : null);
+      topic.custom ? h('p', { class: 'muted small' }, ctx.simulated
+        ? 'This is your own topic. In demo mode there are no questions for it yet. You’ll see a clear message if that’s the case.'
+        : 'The AI writes these questions from your material. Your answers, and any reasoning you add, are sent to the AI provider (OpenAI) to interpret them.') : null);
   } else if (diag.status !== 'completed') {
     main = h('div', { class: 'card' }, h('h2', null, 'Investigation in progress'), h('p', null, `${diag.answers.length} answer${diag.answers.length === 1 ? '' : 's'} so far. Your answers are saved, so you can continue any time.`),
       linkButton('Resume', `#/topic/${topicId}/diagnostic`, { variant: 'primary', iconName: 'arrow' }));
@@ -85,7 +87,8 @@ export function topicScreen(ctx, topicId) {
     h('header', { class: 'topic-head' },
       pixelText('TOPIC', { scale: 2, className: 'kicker' }),
       h('h1', null, topic.title),
-      topic.slideRange ? h('p', { class: 'muted' }, `Lecture 2 · slides ${topic.slideRange}`) : null),
+      topic.slideRange ? h('p', { class: 'muted' }, `Lecture 2 · slides ${topic.slideRange}`) : null,
+      topic.origin === 'ai_suggested' ? h('p', { class: 'muted small' }, topic.blurb) : null),
     debugTrail(stage, done),
     main);
 }

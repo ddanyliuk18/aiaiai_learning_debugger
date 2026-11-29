@@ -5,11 +5,13 @@
 
 import * as L2 from '../../content/lecture2.js';
 import { AIServiceError } from '../service.js';
+import { createPracticeBank } from './practiceBank.js';
 
 const DEMO_ONLY = 'Demo mode only knows the example lecture. Analyzing your own material needs the live AI backend, which isn’t connected yet.';
 
 export function createMockProvider({ config, content = L2, random = Math.random } = {}) {
-  const { questions, misconceptions, concepts, explanations, practiceTasks, chatKnowledge, slides, topics } = content;
+  const { questions, misconceptions, concepts, explanations, chatKnowledge, slides, topics } = content;
+  const bank = createPracticeBank({ config, content });
   const materialId = content.EXAMPLE_MATERIAL_ID;
   const topicById = Object.fromEntries(topics.map((t) => [t.id, t]));
   const STRATEGY_ORDER = ['steps', 'example', 'visual', 'analogy', 'formal'];
@@ -286,18 +288,8 @@ export function createMockProvider({ config, content = L2, random = Math.random 
       if (!s) return buildExplanation(gap, previousStrategies[previousStrategies.length - 1] || 'steps', { exhausted: true });
       return buildExplanation(gap, s);
     },
-    generatePracticeTask({ gap, triedTaskIds }) {
-      if (!config.practice.enabled) return { task: null, reason: 'disabled' };
-      const t = practiceTasks.find((p) => p.conceptId === gap.conceptId && !triedTaskIds.includes(p.id));
-      if (!t) return { task: null, reason: 'exhausted' };
-      return { task: { id: t.id, conceptId: t.conceptId, prompt: t.prompt, options: t.options.map((o) => ({ ...o })), provenance: 'demo_draft' }, reason: null };
-    },
-    evaluatePracticeAnswer({ taskId, choiceId }) {
-      const t = practiceTasks.find((p) => p.id === taskId);
-      if (!t) throw new AIServiceError('invalid_request', 'Unknown practice task');
-      const correct = choiceId === t.correct;
-      return { taskId, correct, correctChoiceId: correct ? t.correct : null, feedback: correct ? t.feedback.right : t.feedback.wrong };
-    },
+    generatePracticeTask: (payload) => bank.generatePracticeTask(payload),
+    evaluatePracticeAnswer: (payload) => bank.evaluatePracticeAnswer(payload),
     sendChatMessage(payload) {
       return chat(payload);
     },

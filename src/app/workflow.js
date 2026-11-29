@@ -12,13 +12,17 @@ import {
   recordPracticeAttempt, practiceTasksTried, validateFormalBank,
 } from '../domain/verification.js';
 import { buildStudentContext } from '../domain/studentState.js';
+import { createKnowledge, splitIntoParts } from './knowledge.js';
 
-export function createWorkflow({ state, save, ai, analytics, config, content, participant, now = () => new Date().toISOString() }) {
+export function createWorkflow({ state, save, ai, analytics, config, content, participant, now = () => new Date().toISOString(), extractPdf = null }) {
   const track = (name, data, opts) => analytics.track(name, data, opts);
   const C = content;
+  // Live mode: requests carry a focused knowledge context (see app/knowledge.js).
+  const live = ai.provider?.kind === 'live';
+  const K = createKnowledge({ state, content: C });
 
   // ---------- lookups ----------
-  const conceptName = (id) => C.concepts[id]?.name || id;
+  const conceptName = (id) => K.conceptName(id);
   const isExample = (projectId) => !!state.projects[projectId]?.isExample;
   const gapRef = (g) => ({ id: g.id, conceptId: g.conceptId, cause: g.cause, misconceptionId: g.misconceptionId });
   const ctxFor = (projectId) => buildStudentContext(state, projectId);
@@ -69,10 +73,33 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
     if (file.size === 0) throw new UserError('This file is empty.');
     const head = typeof file.slice === 'function' ? await file.slice(0, 5).text() : '%PDF-';
     if (head !== '%PDF-') throw new UserError('This file doesn’t look like a valid PDF.');
-    const material = { id: uid('mat'), projectId, kind: 'pdf', title: file.name.slice(0, 160), fileName: file.name.slice(0, 160), sizeBytes: file.size, status: 'processing', analysis: null, addedAt: now(), contentStored: false };
+    const material = { id: uid('mat'), projectId, kind: 'pdf', title: file.name.slice(0, 160), fileName: file.name.slice(0, 160), sizeBytes: file.size, status: 'processing', analysis: null, addedAt: now(), contentStored: false, unitLabel: 'Page' };
     state.materials[material.id] = material;
     save();
     track('material_uploaded', { projectId, kind: 'pdf', sizeKb: Math.round(file.size / 1024) });
+    if (live) {
+      // Text is extracted in the browser; the PDF file itself is not stored or uploaded.
+      try {
+        if (!extractPdf) throw new UserError('PDF reading isn’t available here.');
+        const ex = await extractPdf(file, { maxPages: config.live.maxPdfPages, maxChars: config.live.analysisChars, pageChars: config.live.pageChars });
+        material.pageCount = ex.pageCount;
+        material.pages = ex.pages;
+        material.truncated = !!ex.truncated;
+        material.contentStored = ex.pages.length > 0;
+        if (ex.chars < 80) {
+          material.status = 'error';
+          material.error = { code: 'no_text', message: 'No selectable text was found. This PDF may contain only scanned images, and text recognition isn’t supported yet. Try a PDF with selectable text, or paste the text.' };
+          save();
+          return material;
+        }
+      } catch (err) {
+        material.status = 'error';
+        material.error = { code: 'extraction_failed', message: err.message || 'The text of this PDF could not be read.' };
+        save();
+        return material;
+      }
+      save();
+    }
     return analyze(material);
   }
 
@@ -83,8 +110,15 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
     const material = {
       id: uid('mat'), projectId, kind: 'text', title: (title || 'Pasted notes').trim().slice(0, 160),
       charCount: body.length, wordCount: body.split(/\s+/).length, status: 'processing', analysis: null, addedAt: now(),
-      contentStored: !!keepCopy, text: keepCopy ? body : null,
+      contentStored: !!keepCopy, text: keepCopy ? body : null, unitLabel: 'Part',
     };
+    if (live) {
+      // Live answers cite parts of this text, so the parts are kept in this browser.
+      material.pages = splitIntoParts(body.slice(0, config.live.analysisChars));
+      material.truncated = body.length > config.live.analysisChars;
+      material.contentStored = true;
+      material.text = null;
+    }
     state.materials[material.id] = material;
     save();
     track('material_uploaded', { projectId, kind: 'text', chars: body.length });
@@ -92,15 +126,31 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
   }
 
   async function analyze(material) {
+    if (live && material.kind === 'example') {
+      // The example lecture is prepared by the team; no AI call, nothing simulated.
+      material.status = 'ready';
+      material.analysis = { ...K.preparedAnalysis(), simulated: false, preparedBy: 'team', analyzedAt: now() };
+      save();
+      return material;
+    }
+    if (live && !material.pages?.length) {
+      material.status = 'not_analyzed';
+      material.error = { code: 'no_text', message: 'This material was added without its text, so it can’t be analyzed. Remove it and add it again.' };
+      save();
+      return material;
+    }
     material.status = 'processing';
     material.error = null;
     save();
     try {
-      const { data, meta } = await ai.analyzeMaterial({ material: { id: material.id, kind: material.kind, title: material.title } });
+      const payload = { material: { id: material.id, kind: material.kind, title: material.title, ...(material.unitLabel ? { unitLabel: material.unitLabel } : {}) } };
+      if (live) { payload.pages = material.pages; payload.truncated = !!material.truncated; }
+      const { data, meta } = await ai.analyzeMaterial(payload);
       material.status = 'ready';
-      material.analysis = { ...data, simulated: !!meta.simulated, analyzedAt: now() };
+      material.analysis = { ...data, simulated: !!meta.simulated, model: meta.model || null, promptVersion: meta.promptVersion || null, analyzedAt: now() };
+      if (live) addSuggestedTopics(material);
     } catch (err) {
-      if (err.code === 'unsupported_in_demo' || err.code === 'not_configured') {
+      if (err.code === 'unsupported_in_demo' || (!live && err.code === 'not_configured')) {
         material.status = 'not_analyzed';
         material.error = { code: err.code, message: err.message };
       } else {
@@ -112,9 +162,28 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
     return material;
   }
 
+  /** Live analysis suggests study units; they become topics (marked as AI-suggested). */
+  function addSuggestedTopics(material) {
+    const existing = Object.values(state.topics).filter((t) => t.projectId === material.projectId);
+    for (const st of material.analysis?.suggestedTopics || []) {
+      if (existing.some((t) => t.title.trim().toLowerCase() === st.title.trim().toLowerCase())) continue;
+      const topic = {
+        id: uid('topic'), projectId: material.projectId, title: st.title, slideRange: '', blurb: `Suggested by the AI from “${material.title}”.`,
+        conceptIds: st.conceptIds, coreQuestionIds: [], custom: true, origin: 'ai_suggested', materialId: material.id,
+        status: TOPIC_STATUS.UNEXPLORED, startedAt: null, completedAt: null,
+      };
+      state.topics[topic.id] = topic;
+      existing.push(topic);
+    }
+  }
+
   function removeMaterial(materialId) {
     const m = state.materials[materialId];
     if (!m || m.kind === 'example') return;
+    // Suggested topics from this material go too, unless a diagnostic already used them.
+    for (const t of Object.values(state.topics)) {
+      if (t.materialId === materialId && t.origin === 'ai_suggested' && !latestDiagnosticForTopic(state, t.id)) delete state.topics[t.id];
+    }
     delete state.materials[materialId];
     save();
   }
@@ -133,9 +202,14 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
     const topic = state.topics[topicId];
     const existing = latestDiagnosticForTopic(state, topicId);
     if (existing && existing.status !== 'completed') return existing; // resume
-    const { data } = await ai.startDiagnostic({ topicId, studentContext: ctxFor(topic.projectId) });
+    const payload = { topicId, studentContext: ctxFor(topic.projectId) };
+    if (live) payload.knowledge = startKnowledge(topic);
+    const { data, meta } = await ai.startDiagnostic(payload);
     const diag = createDiagnostic(state, { projectId: topic.projectId, topicId, coreQuestionIds: data.coreQuestionIds, now: now(), sessionId: participant().sessionId });
+    diag.simulated = !!meta?.simulated;
+    if (data.questionBank) diag.questionBank = data.questionBank;
     if (data.first.type === 'question') pushQuestion(diag, { question: data.first.question, reason: 'core', now: now() });
+    if (live && !(topic.conceptIds || []).length && data.questionBank) topic.conceptIds = [...new Set(data.questionBank.map((q) => q.conceptId).filter(Boolean))];
     if (!topic.startedAt) topic.startedAt = now();
     syncTopicStatus(state, topicId);
     save();
@@ -143,6 +217,19 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
     track('diagnostic_started', { projectId: topic.projectId, topicId, diagnosticId: diag.id, coreQuestions: data.coreQuestionIds.length });
     return diag;
   }
+
+  function startKnowledge(topic) {
+    if (isExample(topic.projectId)) {
+      const bank = K.authoredBank(topic);
+      return K.build(topic.projectId, { conceptIds: [...topic.conceptIds, ...bank.map((q) => q.conceptId)], budget: 0, topic, questionBank: bank });
+    }
+    const concepts = K.concepts(topic.projectId);
+    if (!concepts.some((c) => c.diagnosable)) throw new UserError('Add material to this project and let it be analyzed first. The diagnostic is built from your material.');
+    const ids = (topic.conceptIds || []).length ? topic.conceptIds : concepts.filter((c) => c.diagnosable).map((c) => c.id);
+    return K.build(topic.projectId, { conceptIds: ids, query: topic.title, budget: config.live.planChars, maxPassages: 12, topic });
+  }
+
+  const compactAnswer = (a) => ({ questionId: a.questionId, outcome: a.evaluation?.outcome || null, choiceId: a.choiceId, dontKnow: a.dontKnow, skipped: a.skipped, confidence: a.confidence });
 
   async function answer(diagId, payload) {
     const diag = state.diagnostics[diagId];
@@ -157,8 +244,9 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
         coreQuestionIds: diag.coreQuestionIds,
         askedQuestionIds: diag.asked.map((a) => a.question.id),
         question: { id: entry.question.id, reason: entry.reason },
-        answer: { answerId: ans.id, questionId: ans.questionId, choiceId: ans.choiceId, text: ans.text, dontKnow: ans.dontKnow, skipped: ans.skipped, confidence: ans.confidence },
+        answer: { answerId: ans.id, questionId: ans.questionId, choiceId: ans.choiceId, text: ans.text, dontKnow: ans.dontKnow, skipped: ans.skipped, confidence: ans.confidence, ...(live ? { reasoning: ans.reasoning } : {}) },
         followUpBudget: Math.max(0, budget),
+        ...(live ? { knowledge: answerKnowledge(diag, entry) } : {}),
       });
     } catch (err) {
       // Roll back so the student can simply try again.
@@ -177,6 +265,7 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
     if (next.type === 'question' && next.question) {
       const step = { question: next.question, reason: next.reason || 'core', parentQuestionId: next.parentQuestionId || null };
       if (mayAsk(diag, step, config)) {
+        if (next.answerKey && diag.questionBank) diag.questionBank.push({ ...next.question, reason: step.reason, parentQuestionId: step.parentQuestionId, answerKey: next.answerKey });
         pushQuestion(diag, { ...step, whyAsked: next.whyAsked || null, now: now() });
         save();
         return { done: false };
@@ -184,6 +273,21 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
     }
     save();
     return finishDiagnostic(diagId);
+  }
+
+  function diagConceptIds(diag) {
+    const topic = state.topics[diag.topicId];
+    return [...new Set([...(topic?.conceptIds || []), ...(diag.questionBank || []).map((q) => q.conceptId).filter(Boolean)])];
+  }
+
+  function answerKnowledge(diag, entry) {
+    const q = (diag.questionBank || []).find((x) => x.id === entry.question.id);
+    return K.build(diag.projectId, {
+      conceptIds: [q?.conceptId, ...diagConceptIds(diag)].filter(Boolean),
+      budget: config.live.answerChars, maxPassages: 4,
+      topic: state.topics[diag.topicId], questionBank: diag.questionBank || [],
+      answers: diag.answers.filter((a) => a.evaluation).map(compactAnswer),
+    });
   }
 
   async function finishDiagnostic(diagId) {
@@ -195,8 +299,10 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
       answers: diag.answers.map((a) => ({
         answerId: a.id, questionId: a.questionId, reason: a.reason, parentQuestionId: a.parentQuestionId,
         choiceId: a.choiceId, text: a.text, dontKnow: a.dontKnow, skipped: a.skipped, confidence: a.confidence, evaluation: a.evaluation,
+        ...(live ? { reasoning: a.reasoning } : {}),
       })),
       studentContext: ctxFor(diag.projectId),
+      ...(live ? { knowledge: K.build(diag.projectId, { conceptIds: diagConceptIds(diag), budget: 0, topic: state.topics[diag.topicId], questionBank: diag.questionBank || [] }) } : {}),
     });
     const out = applyHypotheses(state, { projectId: diag.projectId, topicId: diag.topicId, diagnosticId: diag.id, hypotheses: data.hypotheses, now: now() });
     diag.notes = out.notes;
@@ -243,9 +349,9 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
   function proposeGapFromChat(projectId, { conceptId, cause, statement }) {
     const out = applyHypotheses(state, {
       projectId, topicId: null, diagnosticId: null, origin: GAP_ORIGIN.CHAT, now: now(),
-      hypotheses: [{ type: 'gap', conceptId, cause, statement, certainty: 'low', evidence: [], sources: (C.concepts[conceptId]?.slides || []).slice(0, 2).map((p) => ({ kind: 'material', materialId: C.EXAMPLE_MATERIAL_ID, page: p, label: `Slide ${p}` })) }],
+      hypotheses: [{ type: 'gap', conceptId, cause, statement, certainty: 'low', evidence: [], sources: K.conceptSources(projectId, conceptId) }],
     });
-    const topic = C.topics.find((t) => t.conceptIds.includes(conceptId));
+    const topic = Object.values(state.topics).find((t) => t.projectId === projectId && (t.conceptIds || []).includes(conceptId));
     for (const g of out.created) {
       if (topic && !g.topicIds.includes(topic.id)) g.topicIds.push(topic.id);
       track('gap_detected', { ...gapProps(g), topicId: topic?.id || null, evidenceCount: 0 }, { dedupeKey: `gap_detected:${g.id}` });
@@ -266,10 +372,16 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
     }
     const previous = explanationsFor(gapId).map((e) => e.strategy);
     const ctx = ctxFor(g.projectId);
+    const extra = live ? {
+      knowledge: K.build(g.projectId, {
+        conceptIds: [g.conceptId, ...g.symptomConceptIds], budget: config.live.explainChars, maxPassages: 6,
+        gap: { statement: (g.statement || '').slice(0, 600), symptomConceptIds: g.symptomConceptIds.slice(0, 6), evidence: g.evidence.map((e) => String(e.observation || '').slice(0, 300)).slice(0, 8) },
+      }),
+    } : {};
     const { data, meta } = request
-      ? await ai.generateAlternativeExplanation({ gap: gapRef(g), previousStrategies: previous, request, studentContext: ctx })
-      : await ai.generateExplanation({ gap: gapRef(g), strategy, previousStrategies: previous, studentContext: ctx });
-    const record = { id: uid('exp'), gapId, ...data, request, attempt: previous.length + 1, feedback: [], simulated: !!meta.simulated, createdAt: now() };
+      ? await ai.generateAlternativeExplanation({ gap: gapRef(g), previousStrategies: previous, request, studentContext: ctx, ...extra })
+      : await ai.generateExplanation({ gap: gapRef(g), strategy, previousStrategies: previous, studentContext: ctx, ...extra });
+    const record = { id: uid('exp'), gapId, ...data, request, attempt: previous.length + 1, feedback: [], simulated: !!meta.simulated, model: meta.model || null, promptVersion: meta.promptVersion || null, createdAt: now() };
     state.explanations[record.id] = record;
     if (g.status === GAP_STATUS.CONFIRMED) transitionGap(state, gapId, GAP_STATUS.INVESTIGATING, { now: now(), actor: 'system', reason: 'explanation_viewed' });
     save();
@@ -425,7 +537,9 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
     save();
     const recent = chat.filter((m) => m.role !== 'system').slice(-12).map((m) => ({ role: m.role, text: m.text.slice(0, 2000) }));
     try {
-      const { data, meta } = await ai.sendChatMessage({ projectId, isExampleProject: isExample(projectId), message: msg, recent, studentContext: ctxFor(projectId) });
+      const lastStudent = chat.filter((m) => m.role === 'student').slice(-2, -1)[0]?.text || '';
+      const extra = live ? { knowledge: K.build(projectId, { query: `${msg} ${lastStudent}`, budget: config.live.chatChars, maxPassages: 6 }) } : {};
+      const { data, meta } = await ai.sendChatMessage({ projectId, isExampleProject: isExample(projectId), message: msg, recent, studentContext: ctxFor(projectId), ...extra });
       const reply = { id: uid('msg'), role: 'companion', ...data, simulated: !!meta.simulated, at: now() };
       chat.push(reply);
       save();
@@ -468,7 +582,7 @@ export function createWorkflow({ state, save, ai, analytics, config, content, pa
   }
 
   return {
-    state, conceptName, isExample, explanationsFor,
+    state, conceptName, isExample, explanationsFor, live, knowledge: K,
     ensureExampleProject, createProject, deleteProject, addPdf, addText, analyze, removeMaterial, addTopic,
     startDiagnostic, answer, finishDiagnostic, retryAnalysis,
     reviewGap, raiseSlip, proposeGapFromChat,

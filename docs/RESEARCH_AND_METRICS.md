@@ -80,6 +80,12 @@ exports, and onboarding tells participants this.
 4. A researcher opens **Research view → Data & export → Import participant exports** (merging is deduplicated) and **Import team sheet (CSV)** for channel, access date, invites and paid-pilot intent (template provided).
 5. The Research view computes the 14 cards for the selected week, shows data completeness, and exports events, participants, metrics and surveys as CSV/JSON.
 
+> Simulated vs live: every event carries `aiMode` (`mock` or `live`) in its context, and
+> diagnostics, analyses, explanations and chat replies store `simulated: true|false` (live
+> records also store `model` and `promptVersion`). Filter by `aiMode` when comparing Wizard-of-Oz
+> or demo sessions with live-AI sessions. Codes used by the team for internal testing should
+> be excluded from study metrics (e.g. give them a `TEAM-` prefix).
+
 > ⚠ The Research view has **no access control**. It is a local developer tool. Real participant
 > data for the live study needs server-side persistence and a protected dashboard (see
 > docs/AI_INTEGRATION.md, P1). A hidden URL or a client-side password is not sufficient.

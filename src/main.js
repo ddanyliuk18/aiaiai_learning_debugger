@@ -6,6 +6,7 @@ import { emptyState } from './domain/model.js';
 import { createAIService } from './ai/service.js';
 import { createMockProvider } from './ai/providers/mock.js';
 import { createRemoteProvider } from './ai/providers/remote.js';
+import { createPracticeBank } from './ai/providers/practiceBank.js';
 import { createAnalytics, loadParticipant, touchSession } from './analytics/events.js';
 import { createWorkflow } from './app/workflow.js';
 import { loadCompanion } from './companion/companion.js';
@@ -61,13 +62,16 @@ function touch() {
 }
 
 // ----- AI -----
+// Live mode never falls back to the demo provider. Practice still comes from the authored bank.
 const provider = config.aiMode === 'live'
-  ? createRemoteProvider({ config, getParticipantCode: () => participant?.code || '' })
+  ? createRemoteProvider({ config, getParticipantCode: () => participant?.code || '', local: createPracticeBank({ config, content }) })
   : createMockProvider({ config });
+// pdf.js is loaded only when a PDF is actually added in live mode.
+const extractPdf = (file, opts) => import('./materials/pdfText.js').then((m) => m.extractPdfPages(file, opts));
 const ai = createAIService({ provider });
 
 const wf = createWorkflow({
-  state, save, ai, analytics, config, content, now,
+  state, save, ai, analytics, config, content, now, extractPdf,
   participant: () => ({ participantId: participant?.participantId || 'anonymous', sessionId: session?.id || null }),
 });
 wf.ensureExampleProject();

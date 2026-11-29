@@ -1,10 +1,12 @@
-// AI Learning Debugger Protocol: the specialized responsibilities the live AI will take on.
+// AI Learning Debugger Protocol: an overview of the specialized responsibilities of the AI.
 // These are NOT separate agents or models. Each skill is a prompt module + output schema +
-// guardrails that the server-side backend applies when it calls a single shared model.
+// guardrails that the server applies when it calls a single shared model.
 //
-// `instructions` are drafts for the team to replace with its own pedagogical rules and
-// few-shot examples. `guardrails` are rules the application enforces in code regardless of
-// what the model returns (see src/domain/*).
+// The live implementation (prompts, strict JSON schemas, post-processing) is server-side in
+// api/_lib/skills/: protocol.js (shared rules), materialAnalyzer.js, diagnosticInterviewer.js,
+// rootCauseDebugger.js, explanationStrategist.js, learningChat.js, sourceValidator.js and
+// studentState.js. This file documents them for the UI and the docs; edit the prompts there.
+// `guardrails` are rules enforced in code regardless of what the model returns.
 
 export const SKILLS = {
   materialAnalyzer: {

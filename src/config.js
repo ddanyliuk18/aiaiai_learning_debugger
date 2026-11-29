@@ -1,16 +1,28 @@
 // Central configuration. Everything a researcher or engineer may want to change lives here.
 // Developer overrides: Settings → Developer (stored locally) or URL parameters:
 //   ?ai=live            use the live backend (/api/ai) instead of the simulated demo AI
+//                       (remembered in this browser; ?ai=mock switches back)
 //   ?mockError=<op>     make the demo AI fail for one operation (e.g. generateExplanation)
 
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '0.2.0';
 
 export const DEFAULT_CONFIG = Object.freeze({
   appVersion: APP_VERSION,
   // 'mock' = simulated demo AI (default, no key needed). 'live' = server-side backend.
   aiMode: 'mock',
   liveEndpoint: '/api/ai',
-  liveTimeoutMs: 30000,
+  liveTimeoutMs: 65000, // server-side model timeout is 45 s; the function may run up to 60 s
+  // Live mode: how much source text one request may carry (characters). Material analysis sends
+  // one material once; every later request sends only a few relevant passages.
+  live: {
+    analysisChars: 60000,
+    pageChars: 3500,
+    maxPdfPages: 150,
+    planChars: 12000,
+    answerChars: 5000,
+    explainChars: 9000,
+    chatChars: 8000,
+  },
   mockLatencyMs: [300, 700],
   mockErrorOperation: null,
 
@@ -61,7 +73,10 @@ export function loadConfig(storage, search = '') {
 
   const params = new URLSearchParams(search);
   const ai = params.get('ai');
-  if (ai === 'live' || ai === 'mock') cfg.aiMode = ai;
+  if (ai === 'live' || ai === 'mock') {
+    cfg.aiMode = ai;
+    if (storage && dev.aiMode !== ai) storage.set(DEV_KEY, { ...dev, aiMode: ai }); // remember the choice
+  }
   const mockError = params.get('mockError');
   if (mockError && /^[a-zA-Z]{3,40}$/.test(mockError)) cfg.mockErrorOperation = mockError;
   return cfg;

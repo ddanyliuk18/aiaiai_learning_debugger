@@ -20,7 +20,12 @@ const browserPath = CANDIDATES.find((p) => existsSync(p));
 if (!browserPath) { console.error('No Chrome/Edge found. Set CHROME=/path/to/browser.'); process.exit(2); }
 
 await mkdir(out, { recursive: true });
-const server = spawn(process.execPath, [join(root, 'scripts/serve.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+// Live mode is exercised WITHOUT an OpenAI key: the server is enabled but must answer honestly
+// with "not configured". No request ever leaves this machine. .env.local is ignored on purpose.
+const server = spawn(process.execPath, [join(root, 'scripts/serve.mjs')], {
+  env: { ...process.env, PORT: String(PORT), ALD_NO_ENV_FILE: '1', AI_ENABLED: 'true', OPENAI_API_KEY: '', PARTICIPANT_CODES: 'T5-QA01', QUOTA_STORE: 'memory' },
+  stdio: 'ignore',
+});
 const profile = join(tmpdir(), `ald-qa-${Date.now()}`);
 const chrome = spawn(browserPath, [`--remote-debugging-port=${DPORT}`, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, '--window-size=1280,900', 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -93,7 +98,7 @@ try {
     const msg = JSON.parse(m.data);
     if (msg.id && pending.has(msg.id)) { const p = pending.get(msg.id); pending.delete(msg.id); msg.error ? p.rej(new Error(msg.error.message)) : p.res(msg.result); return; }
     if (msg.method === 'Runtime.exceptionThrown') problems.push('EXCEPTION: ' + (msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text));
-    const expected = (t) => /Simulated failure|Participant code not accepted|status of 401/.test(t); // deliberately injected in the error-state step
+    const expected = (t) => /Simulated failure|Participant code not accepted|status of (401|501)/.test(t); // deliberately injected in the error-state steps
     if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'assert'].includes(msg.params.type) && !expected(msg.params.args.map((a) => a.value ?? a.description).join(' '))) problems.push('CONSOLE: ' + msg.params.args.map((a) => a.value ?? a.description).join(' '));
     if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error' && !expected(msg.params.entry.text)) problems.push('LOG: ' + msg.params.entry.text + (msg.params.entry.url ? ` (${msg.params.entry.url})` : ''));
   });
@@ -319,6 +324,28 @@ try {
   await click('Send', 'button');
   await waitText('couldn’t be answered', 8000);
   check('live mode without backend shows an error, not simulated data', !(await has('closed under countable unions as well')));
+
+  // ----- live mode: PDF text extraction in the browser (pdf.js under the strict CSP) -----
+  const pdfPath = join(out, 'qa-lecture.pdf');
+  await writeFile(pdfPath, makePdf([
+    ['Conditional probability', 'P(A | B) = P(A and B) / P(B) when P(B) > 0.'],
+    ['Independence', 'A and B are independent when P(A and B) = P(A) P(B).'],
+  ]));
+  await send('Page.navigate', { url: BASE + '#/project/new' });
+  await waitText('New learning project');
+  check('live mode explains own-material limits', await has('can’t be formally closed yet'));
+  await type('#np-title', 'QA live project');
+  await click('Create project');
+  await waitText('Upload a PDF');
+  const { root: docRoot } = await send('DOM.getDocument');
+  const { nodeId } = await send('DOM.querySelector', { nodeId: docRoot.nodeId, selector: '#pdf-input' });
+  await send('DOM.setFileInputFiles', { nodeId, files: [pdfPath] });
+  await waitText('no API key configured', 15000);
+  const extracted = await evaluate(`(() => { const st = JSON.parse(localStorage.getItem('ald:v1:state')); const m = Object.values(st.materials).find((x) => x.title === 'qa-lecture.pdf'); return m ? { pages: (m.pages || []).length, text: (m.pages || []).map((p) => p.text).join(' | '), status: m.status } : null; })()`);
+  check('PDF text extracted page by page in the browser', extracted && extracted.pages === 2 && /Conditional probability/.test(extracted.text) && /independent/.test(extracted.text), JSON.stringify(extracted));
+  check('analysis failure is shown honestly, nothing simulated', extracted?.status === 'error' && !(await has('Analyzed by AI')));
+  await fullShot('25-live-material-error');
+  await evaluate(`localStorage.setItem('ald:v1:devConfig', JSON.stringify({ aiMode: 'mock' }))`);
   await send('Page.navigate', { url: BASE + '#/' });
   await sleep(300);
 
@@ -346,6 +373,29 @@ try {
   chrome.kill(); server.kill();
   await sleep(300);
   await rm(profile, { recursive: true, force: true }).catch(() => {});
+}
+
+/** Minimal valid PDF (Helvetica text, one page per entry) for the extraction check. */
+function makePdf(pagesText) {
+  const objs = [];
+  const add = (body) => { objs.push(body); return objs.length; };
+  const catalog = add(null); const pagesObj = add(null); const font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  const kids = [];
+  for (const lines of pagesText) {
+    const esc = (t) => t.replace(/[\\()]/g, (c) => '\\' + c);
+    const stream = `BT /F1 18 Tf 72 720 Td ${lines.map((l, i) => `${i ? '0 -28 Td ' : ''}(${esc(l)}) Tj`).join(' ')} ET`;
+    const content = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${content} 0 R >>`));
+  }
+  objs[catalog - 1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
+  objs[pagesObj - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`;
+  let pdf = '%PDF-1.4\n';
+  const offsets = [];
+  objs.forEach((body, i) => { offsets.push(pdf.length); pdf += `${i + 1} 0 obj\n${body}\nendobj\n`; });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
+  pdf += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf, 'latin1');
 }
 
 for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? ' — ' + c.detail : ''}`);

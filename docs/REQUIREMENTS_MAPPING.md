@@ -29,10 +29,37 @@ A4 story map was available, so the A2 MVP slice is treated as the approved relea
 | 12 Targeted explanations + feedback actions | ✅ | All 6 actions; ≤ 4 blocks |
 | 13 Verification: practice vs formal | ✅ | Separate tracks; formal = team items, single-use, researcher review for open items |
 | 14 Contextual chat with structured actions | ✅ | Clarify flow, question builder, propose gap, open case, start topic, recommend verification |
-| 15–17 AI abstraction, contracts, skills, mock/live | ✅ | Live backend is a scaffold (501) |
+| 15–17 AI abstraction, contracts, skills, mock/live | ✅ | Live backend implemented in Phase 2 (see below) |
 | 18–21 A3 analytics, events, feedback, research dashboard | ✅ | Local-only dashboard (see limitations) |
 | 22–25 Architecture, persistence, UX/a11y, Vercel | ✅ | |
 | 27 QA | ✅ | 32 automated tests + 21 browser checks + manual script |
+
+## Phase 2: live AI → implementation
+
+| Phase 2 requirement | Implementation | Where |
+|---|---|---|
+| OpenAI JS SDK, Responses API, model from `OPENAI_MODEL` (default `gpt-5.4-mini`), key only server-side | One structured call per request, `store: false`, `maxRetries: 0` | `api/_lib/model.js` |
+| Material analysis, concepts, prerequisites (explicit vs inferred), examples, sources | Material Analyzer; page refs checked; concepts namespaced per material; suggested topics | `api/_lib/skills/materialAnalyzer.js` |
+| Adaptive questions, answer interpretation, follow-ups | Diagnostic Interviewer: plan for own material, team questions for the example; MCQ graded by key in code; model only when interpretation is needed | `api/_lib/skills/diagnosticInterviewer.js` |
+| Root cause investigation, hypotheses with evidence and uncertainty | Root Cause Debugger + code guardrails (evidence, certainty caps, no gap without a problem) | `api/_lib/skills/rootCauseDebugger.js` |
+| Targeted explanations, substantially different alternatives | Strategy chosen in code; model writes the content; exhaustion without a call | `api/_lib/skills/explanationStrategist.js` |
+| Contextual chat with structured actions | Chat skill; actions validated against real ids | `api/_lib/skills/learningChat.js` |
+| Source Validator (existing refs, no invented quotes, outside knowledge labelled, uploads untrusted) | Ref + quote verification, delimiter neutralization, injection flag | `api/_lib/skills/sourceValidator.js`, `protocol.js` |
+| Student State Manager | Compact context per request (statuses, rejected hypotheses, strategies tried, results) | `src/domain/studentState.js`, `api/_lib/skills/studentState.js`, `src/app/knowledge.js` |
+| Formal verification protected | AI never sees or writes recheck items; AI-generated practice stays off; own-material gaps show "no team item" | `src/domain/verification.js`, `src/ai/providers/practiceBank.js` |
+| Real PDF / text analysis, page-aware, honest errors | pdf.js in the browser (file never uploaded), text split into parts, limits, "no selectable text" error | `src/materials/pdfText.js`, `src/app/workflow.js` |
+| Security and cost | Participant codes, Redis rate limits and token quotas, fail closed, kill switch, usage logs without content | `api/_lib/handler.js`, `api/_lib/quota.js` |
+| Students informed about the external AI provider | Onboarding, mode dialog, materials, diagnostic reasoning hint, chat | `src/ui/screens/*` |
+
+### Phase 2 decisions
+
+| # | Decision |
+|---|---|
+| D9 | Example lecture in live mode keeps the **team's core questions** (comparable with the Wizard-of-Oz test and no generation cost). Follow-ups, diagnosis, explanations and chat are generated. Passages are the team's slide summaries |
+| D10 | PDF text is extracted **in the browser** (pdf.js): avoids Vercel's request size limit and never uploads the file. Only text is stored (browser) and sent (server) |
+| D11 | Server is **stateless**: the browser sends a small, budgeted context per request; the server validates every reference against exactly that context |
+| D12 | Answer keys of AI-written diagnostic questions are kept in the browser (needed by the stateless server). They only grade the student's own diagnostic, never a research check |
+| D13 | Quotas need Upstash Redis (free tier). No Redis → live AI off (fail closed) |
 
 ## Conflicts and decisions
 
@@ -50,8 +77,10 @@ A4 story map was available, so the A2 MVP slice is treated as the approved relea
 ## Limitations and assumptions
 
 **Product / AI**
-- All "AI" behaviour is simulated by deterministic rules over team-prepared content for one lecture. It shows the workflow and contracts, not model quality.
-- Custom projects can store material and topics, but cannot be diagnosed, analyzed or chatted about in demo mode. The UI says so explicitly.
+- Demo mode: all "AI" behaviour is simulated by deterministic rules over team-prepared content for one lecture.
+- Live mode: model output quality has **not** been evaluated yet; automated tests use a fake OpenAI client and check what the server does with any output, not whether the model's pedagogy is good. Live AI was not run against the real API during development (no credentials).
+- Live mode, own material: no formal recheck items exist for AI-extracted concepts, so those gaps can't be formally closed (by design). No authored practice either. Scanned PDFs need OCR (not supported). Long materials are truncated to ~60 000 characters (the student is told).
+- Custom projects in demo mode can store material and topics, but cannot be diagnosed, analyzed or chatted about. The UI says so explicitly.
 - Follow-up probes, explanations (except the lines marked `origin: 'prototype'`), practice tasks and two topic-2 questions were **drafted for the demo** and need review by the team or the instructor before testing with students. Slide numbers were verified against `LectureKSE_CS_2.pdf`; slide summaries are paraphrases.
 - Open-ended diagnostic answers are judged by a keyword rubric in demo mode (labelled in the UI). Free-text reasoning is kept as evidence but not analyzed.
 - Two root concepts (*interval-prob*, *algebra-closure*) have no team recheck item yet.
@@ -63,7 +92,8 @@ A4 story map was available, so the A2 MVP slice is treated as the approved relea
 - With 5 participants, each rate moves in 20-point steps; the view warns about this.
 
 **Technical**
-- No server persistence, rate limiting or quotas yet (scaffold only).
+- No server persistence of research data yet. Rate limits and quotas need Upstash Redis.
+- Extracted material text is kept in localStorage (≈ 5 MB per browser); very large or many materials may hit that limit.
 - Pixel font covers Latin capitals, digits and common punctuation; it is used only for short decorative labels with screen-reader text.
 - Dates use the browser locale.
 
