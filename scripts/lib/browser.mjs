@@ -5,7 +5,7 @@
 
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { writeFile, rm } from 'node:fs/promises';
+import { writeFile, readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -47,11 +47,16 @@ export const UI_HELPERS = `window.__qa = {
 export async function launchBrowser({ debugPort, width = 1280, height = 900, browserPath = findBrowser() } = {}) {
   if (!browserPath) throw new Error('No Chrome/Edge found. Set CHROME=/path/to/browser.');
   const profile = join(tmpdir(), `ald-browser-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
-  const proc = spawn(browserPath, [`--remote-debugging-port=${debugPort}`, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
+  // Port 0: Chrome picks a free port and writes it to <profile>/DevToolsActivePort. A fixed port
+  // could attach to a stale browser left over from an interrupted run.
+  void debugPort;
+  const proc = spawn(browserPath, ['--remote-debugging-port=0', '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
   let wsUrl = null;
-  for (let i = 0; i < 60 && !wsUrl; i++) {
+  let port = null;
+  for (let i = 0; i < 100 && !wsUrl; i++) {
     try {
-      const list = await (await fetch(`http://127.0.0.1:${debugPort}/json/list`)).json();
+      port = port || Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]);
+      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
       wsUrl = list.find((t) => t.type === 'page')?.webSocketDebuggerUrl || null;
     } catch { /* not up yet */ }
     if (!wsUrl) await sleep(200);

@@ -93,6 +93,9 @@ if (mode !== 'live') {
   base = server.base;
 }
 const secrets = [code, process.env.EVAL_VERCEL_BYPASS].filter(Boolean);
+// An interrupted run must not leave a headless browser or the local server behind.
+let currentPage = null;
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK']) process.on(sig, async () => { await currentPage?.close().catch(() => {}); server?.stop(); process.exit(130); });
 const run = {
   runId, synthetic: true,
   notice: 'Synthetic test personas, not people. Not user research; excluded from all A3 metrics.',
@@ -142,6 +145,7 @@ process.exit(0);
 
 async function runScenario(scenario, persona, i) {
   const page = await launchBrowser({ debugPort: 9450 + i });
+  currentPage = page;
   const obs = { transcript: [], explanations: [], chats: [], materials: [], formal: [], snapshots: [], caseViews: [], sourceChecks: [], findingsText: [], errorsShown: [], resume: [], flow: [], flowErrors: [], screenshots: [], network: [], leaks: [], participantKind: null, currentGapId: null, mockFailures: 0 };
   const startUsage = { ...budget.summary() };
   const needles = leakNeedles(persona);
