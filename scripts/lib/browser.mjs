@@ -4,6 +4,7 @@
 // cache, i.e. an isolated context per run or per synthetic student.
 
 import { spawn } from 'node:child_process';
+import { createServer as createNetServer } from 'node:net';
 import { existsSync } from 'node:fs';
 import { writeFile, readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -18,8 +19,21 @@ export function findBrowser() {
   return candidates.find((p) => existsSync(p)) || null;
 }
 
-/** Starts scripts/serve.mjs on `port` with `env` (merged over process.env) and waits until it answers. */
-export async function startServer({ port, env = {} }) {
+/** A port nobody listens on right now (asked from the OS). */
+export function freePort() {
+  return new Promise((res, rej) => {
+    const srv = createNetServer();
+    srv.once('error', rej);
+    srv.listen(0, () => { const { port } = srv.address(); srv.close(() => res(port)); });
+  });
+}
+
+/**
+ * Starts scripts/serve.mjs with `env` (merged over process.env) and waits until it answers.
+ * `port: 0` picks a free port, so a server left over from an interrupted run is never reused.
+ */
+export async function startServer({ port = 0, env = {} }) {
+  if (!port) port = await freePort();
   const proc = spawn(process.execPath, [join(ROOT, 'scripts/serve.mjs')], { env: { ...process.env, PORT: String(port), ...env }, stdio: 'ignore' });
   const base = `http://localhost:${port}/`;
   for (let i = 0; i < 50; i++) {

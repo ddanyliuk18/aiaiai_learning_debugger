@@ -81,7 +81,6 @@ const runId = `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-${
 const outDir = join(ROOT, 'eval-results', runId);
 await mkdir(outDir, { recursive: true });
 const budget = createBudget(limits);
-const PORT = 5288;
 let server = null;
 let base = target;
 if (mode !== 'live') {
@@ -89,7 +88,7 @@ if (mode !== 'live') {
   const env = { ALD_NO_ENV_FILE: '1', QUOTA_STORE: 'memory', PARTICIPANT_CODES: code };
   if (mode === 'mock') Object.assign(env, { AI_ENABLED: 'false', OPENAI_API_KEY: '' });
   else Object.assign(env, { AI_ENABLED: 'true', OPENAI_API_KEY: 'fake-eval-key-not-real', OPENAI_MODEL: 'fake-eval-model', ALD_EVAL_FAKE_MODEL: '1', RATE_LIMIT_PER_MINUTE: '1000', RATE_LIMIT_PER_DAY: '100000' });
-  server = await startServer({ port: PORT, env });
+  server = await startServer({ port: 0, env }); // free port: never a stale server
   base = server.base;
 }
 const secrets = [code, process.env.EVAL_VERCEL_BYPASS].filter(Boolean);
