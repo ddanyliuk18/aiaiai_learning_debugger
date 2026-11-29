@@ -1,6 +1,6 @@
 {
   "name": "ai-learning-debugger",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "AI Learning Debugger: an adaptive learning diagnostic MVP that finds why a student is stuck, not just what they got wrong.",
   "type": "module",
@@ -10,6 +10,13 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "node --test \"tests/*.test.js\"",
-    "qa": "node scripts/qa-browser.mjs"
+    "qa": "node scripts/qa-browser.mjs",
+    "vendor:pdfjs": "node scripts/vendor-pdfjs.mjs"
+  },
+  "dependencies": {
+    "openai": "^6.49.0"
+  },
+  "devDependencies": {
+    "pdfjs-dist": "^5.7.284"
   }
 }

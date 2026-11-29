@@ -7,6 +7,16 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+// Local secrets for trying live AI on your machine: put them in .env.local (git-ignored).
+// Variables already set in the environment win. QA sets ALD_NO_ENV_FILE=1 to stay offline.
+if (!process.env.ALD_NO_ENV_FILE) {
+  try {
+    const before = { ...process.env };
+    process.loadEnvFile(join(root, '.env.local'));
+    for (const [k, v] of Object.entries(before)) process.env[k] = v;
+    console.log('Loaded .env.local');
+  } catch { /* no .env.local */ }
+}
 const port = Number(process.env.PORT) || 5173;
 const vercel = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
 

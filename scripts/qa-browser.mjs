@@ -20,7 +20,12 @@ const browserPath = CANDIDATES.find((p) => existsSync(p));
 if (!browserPath) { console.error('No Chrome/Edge found. Set CHROME=/path/to/browser.'); process.exit(2); }
 
 await mkdir(out, { recursive: true });
-const server = spawn(process.execPath, [join(root, 'scripts/serve.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+// Live mode is exercised WITHOUT an OpenAI key: the server is enabled but must answer honestly
+// with "not configured". No request ever leaves this machine. .env.local is ignored on purpose.
+const server = spawn(process.execPath, [join(root, 'scripts/serve.mjs')], {
+  env: { ...process.env, PORT: String(PORT), ALD_NO_ENV_FILE: '1', AI_ENABLED: 'true', OPENAI_API_KEY: '', PARTICIPANT_CODES: 'T5-QA01', QUOTA_STORE: 'memory' },
+  stdio: 'ignore',
+});
 const profile = join(tmpdir(), `ald-qa-${Date.now()}`);
 const chrome = spawn(browserPath, [`--remote-debugging-port=${DPORT}`, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, '--window-size=1280,900', 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -93,7 +98,7 @@ try {
     const msg = JSON.parse(m.data);
     if (msg.id && pending.has(msg.id)) { const p = pending.get(msg.id); pending.delete(msg.id); msg.error ? p.rej(new Error(msg.error.message)) : p.res(msg.result); return; }
     if (msg.method === 'Runtime.exceptionThrown') problems.push('EXCEPTION: ' + (msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text));
-    const expected = (t) => /Simulated failure|Participant code not accepted|status of 401/.test(t); // deliberately injected in the error-state step
+    const expected = (t) => /Simulated failure|Participant code not accepted|status of (401|501)/.test(t); // deliberately injected in the error-state steps
     if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'assert'].includes(msg.params.type) && !expected(msg.params.args.map((a) => a.value ?? a.description).join(' '))) problems.push('CONSOLE: ' + msg.params.args.map((a) => a.value ?? a.description).join(' '));
     if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error' && !expected(msg.params.entry.text)) problems.push('LOG: ' + msg.params.entry.text + (msg.params.entry.url ? ` (${msg.params.entry.url})` : ''));
   });
@@ -108,11 +113,17 @@ try {
   await shot('01-welcome');
   await click('Continue');
   await waitText('Are you taking part');
-  await type('#pcode', 'bad code');
+  await type('#pcode', 'T5/QA01');
   await click('Continue with my code');
   check('invalid participant code is rejected', await has('doesn’t look like a participant code'));
-  await type('#pcode', 't5-qa01');
+  // pasted from a chat on a Ukrainian keyboard: Cyrillic т, an en dash, spaces
+  await type('#pcode', ' т5–qa01 ');
+  check('pasted code is normalized (Cyrillic look-alikes, dashes, spaces)', await has('We’ll read this as T5-QA01'));
   await click('Group chat', 'label');
+  await click('Continue with my code');
+  check('session type must be chosen with a code', await has('Choose whether this is internal team testing or a formal research session'));
+  await fullShot('01b-participation');
+  await click('Formal research session', 'label');
   await click('Continue with my code');
   await waitText('Meet your study companion');
   await type('#cname', 'Pixel');
@@ -280,6 +291,18 @@ try {
   await click('Formal recheck', 'button.tab');
   await fullShot('19-research-formal');
 
+  // ----- settings: session type can be changed later (internal testing vs research) -----
+  await send('Page.navigate', { url: BASE + '#/settings' });
+  await waitText('Participation');
+  check('settings show the formal research session', await has('Formal research session'));
+  await click('Change code or session type');
+  await click('Internal team testing', 'label');
+  await click('Save code');
+  await waitFor(`document.getElementById('set-current-kind')?.textContent.includes('Internal team testing')`, 'session type saved');
+  check('header marks internal team testing', await evaluate(`document.querySelector('#mode-pill .session-tag')?.textContent === 'Internal testing'`));
+  check('header renders no stray text', await evaluate(`!/\\b(null|undefined)\\b/.test(document.querySelector('header').innerText)`));
+  await fullShot('26-settings-participation');
+
   // ----- error state (simulated AI failure) -----
   await send('Page.navigate', { url: BASE + '?mockError=sendChatMessage#/project/proj-example-l2/chat' });
   await waitText('Ask me anything');
@@ -312,15 +335,74 @@ try {
   check('custom topic diagnostic refused in demo mode', true);
   await fullShot('24-custom-project');
 
-  // ----- live mode without a configured backend: honest error, no fallback -----
-  await send('Page.navigate', { url: BASE + '?ai=live#/project/proj-example-l2/chat' });
+  // ----- live mode, switched on with the visible header control (no URL parameter) -----
+  await send('Page.navigate', { url: BASE + '#/project/proj-example-l2/chat' });
+  await waitText('Ask me anything');
+  await evaluate(`document.getElementById('mode-pill').click()`);
+  await waitFor(`!!document.getElementById('mode-switch')`, 'mode dialog');
+  check('mode dialog names the session type', await evaluate(`document.querySelector('dialog').innerText.includes('Internal team testing as T5-QA01')`));
+  await shot('27-mode-dialog');
+  await evaluate(`document.getElementById('mode-switch').click()`);
+  await waitFor(`document.getElementById('mode-pill')?.textContent.includes('Live AI')`, 'live mode after switching', 10000);
+  check('header control switches to live AI', true);
+  // live mode without a configured backend: honest error, no fallback
   await waitText('Ask me anything');
   await type('#chat-input', 'what is a sigma algebra');
   await click('Send', 'button');
   await waitText('couldn’t be answered', 8000);
   check('live mode without backend shows an error, not simulated data', !(await has('closed under countable unions as well')));
-  await send('Page.navigate', { url: BASE + '#/' });
-  await sleep(300);
+
+  // ----- live mode: participant codes are checked with the server before they are saved -----
+  await send('Page.navigate', { url: BASE + '#/settings' });
+  await waitText('Participation');
+  await click('Change code or session type');
+  await type('#set-code', 't5-nope');
+  await click('Save code');
+  await waitText('doesn’t accept T5-NOPE', 8000);
+  check('live mode: a code the server rejects is not saved', await evaluate(`document.getElementById('set-current-code')?.textContent === 'T5-QA01'`));
+  await type('#set-code', 'T5-QA01');
+  await click('Save code');
+  await waitFor(`!document.getElementById('set-code') && document.body.innerText.includes('Live AI can’t be confirmed right now')`, 'code saved with an honest notice', 8000);
+  check('accepted code saved; unconfigured server reported honestly', true);
+  await click('Remove code');
+  await waitFor(`!!document.querySelector('.live-banner')`, 'live banner');
+  check('live mode without a code shows a visible prompt', await evaluate(`document.querySelector('.live-banner').innerText.includes('Live AI needs a participant code')`));
+  await shot('28-live-without-code');
+  await click('Add a participant code');
+  await type('#set-code', 'T5-QA01');
+  await click('Internal team testing', 'label');
+  await click('Save code');
+  await waitFor(`!document.querySelector('.live-banner') && document.getElementById('set-current-code')?.textContent === 'T5-QA01'`, 'code added back', 8000);
+
+  // ----- live mode: PDF text extraction in the browser (pdf.js under the strict CSP) -----
+  const pdfPath = join(out, 'qa-lecture.pdf');
+  await writeFile(pdfPath, makePdf([
+    ['Conditional probability', 'P(A | B) = P(A and B) / P(B) when P(B) > 0.'],
+    ['Independence', 'A and B are independent when P(A and B) = P(A) P(B).'],
+  ]));
+  await send('Page.navigate', { url: BASE + '#/project/new' });
+  await waitText('New learning project');
+  check('live mode explains own-material limits', await has('can’t be formally closed yet'));
+  await type('#np-title', 'QA live project');
+  await click('Create project');
+  await waitText('Upload a PDF');
+  const { root: docRoot } = await send('DOM.getDocument');
+  const { nodeId } = await send('DOM.querySelector', { nodeId: docRoot.nodeId, selector: '#pdf-input' });
+  await send('DOM.setFileInputFiles', { nodeId, files: [pdfPath] });
+  await waitText('no API key configured', 15000);
+  // state is saved with a short debounce: wait until the stored copy has caught up
+  await waitFor(`(() => { const st = JSON.parse(localStorage.getItem('ald:v1:state') || '{}'); return Object.values(st.materials || {}).some((x) => x.title === 'qa-lecture.pdf' && x.status !== 'processing'); })()`, 'saved material state', 5000).catch(() => {});
+  const extracted = await evaluate(`(() => { const st = JSON.parse(localStorage.getItem('ald:v1:state')); const m = Object.values(st.materials).find((x) => x.title === 'qa-lecture.pdf'); return m ? { pages: (m.pages || []).length, text: (m.pages || []).map((p) => p.text).join(' | '), status: m.status } : null; })()`);
+  check('PDF text extracted page by page in the browser', extracted && extracted.pages === 2 && /Conditional probability/.test(extracted.text) && /independent/.test(extracted.text), JSON.stringify(extracted));
+  check('analysis failure is shown honestly, nothing simulated', extracted?.status === 'error' && !(await has('Analyzed by AI')));
+  await fullShot('25-live-material-error');
+
+  // ----- back to demo from Settings, even when the address still says ?ai=live -----
+  await send('Page.navigate', { url: BASE + '?ai=live#/settings' });
+  await waitText('AI mode');
+  await click('Demo: simulated AI', 'label');
+  await waitFor(`!location.search.includes('ai=') && document.getElementById('mode-pill')?.textContent.includes('Demo')`, 'demo mode after switching back', 10000);
+  check('switching to demo removes ?ai=live so an old link cannot override the choice', true);
 
   // ----- dark theme & mobile -----
   await send('Page.navigate', { url: BASE + '#/' });
@@ -346,6 +428,29 @@ try {
   chrome.kill(); server.kill();
   await sleep(300);
   await rm(profile, { recursive: true, force: true }).catch(() => {});
+}
+
+/** Minimal valid PDF (Helvetica text, one page per entry) for the extraction check. */
+function makePdf(pagesText) {
+  const objs = [];
+  const add = (body) => { objs.push(body); return objs.length; };
+  const catalog = add(null); const pagesObj = add(null); const font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  const kids = [];
+  for (const lines of pagesText) {
+    const esc = (t) => t.replace(/[\\()]/g, (c) => '\\' + c);
+    const stream = `BT /F1 18 Tf 72 720 Td ${lines.map((l, i) => `${i ? '0 -28 Td ' : ''}(${esc(l)}) Tj`).join(' ')} ET`;
+    const content = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+    kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${content} 0 R >>`));
+  }
+  objs[catalog - 1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
+  objs[pagesObj - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`;
+  let pdf = '%PDF-1.4\n';
+  const offsets = [];
+  objs.forEach((body, i) => { offsets.push(pdf.length); pdf += `${i + 1} 0 obj\n${body}\nendobj\n`; });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
+  pdf += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(pdf, 'latin1');
 }
 
 for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? ' — ' + c.detail : ''}`);

@@ -75,7 +75,9 @@ export function diagnosticScreen(ctx, topicId) {
     h('summary', null, 'Add your reasoning (optional)'),
     h('label', { for: 'reasoning', class: 'sr-only' }, 'Your reasoning'),
     h('textarea', { id: 'reasoning', rows: '2', maxlength: '600', value: ui.reasoning, placeholder: 'One sentence on how you got there', on: { input: (e) => { ui.reasoning = e.target.value; } } }),
-    h('p', { class: 'hint' }, 'Kept as evidence in your case file. It stays in this browser and is not sent to the research data.')) : null;
+    h('p', { class: 'hint' }, ctx.simulated
+      ? 'Kept as evidence in your case file. It stays in this browser and is not sent to the research data.'
+      : 'Kept as evidence in your case file and sent to the AI provider to interpret your answer. It is not part of the research data.')) : null;
 
   const log = h('div', { class: 'console', 'aria-label': 'Investigation log' },
     h('div', { class: 'console-head' }, pixelText('LOG', { scale: 2 })),

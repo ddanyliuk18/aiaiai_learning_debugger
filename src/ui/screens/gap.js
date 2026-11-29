@@ -1,7 +1,7 @@
 import { h, s } from '../h.js';
 import { icon } from '../icons.js';
 import { pixelText } from '../pixelfont.js';
-import { button, linkButton, statusBadge, causeTag, certaintyMeter, sourceChip, companionBubble, errorPanel, loading, simBadge, reliabilityRater, formatDateTime } from '../components.js';
+import { button, linkButton, statusBadge, causeTag, certaintyMeter, sourceChip, companionBubble, errorPanel, loading, simBadge, liveBadge, reliabilityRater, formatDateTime } from '../components.js';
 import { line } from '../../companion/companion.js';
 import { companionSvg } from '../../companion/sprite.js';
 import { GAP_STATUS, GAP_ORIGIN, EXPLANATION_STRATEGIES, GAP_STATUS_LABEL } from '../../domain/model.js';
@@ -97,7 +97,7 @@ function explanationSection(ctx, gap, current, exps, ui) {
         h('header', { class: 'exp-head' },
           h('span', { class: 'exp-strategy' }, icon(EXPLANATION_STRATEGIES[current.strategy]?.icon || 'steps', { size: 14 }), EXPLANATION_STRATEGIES[current.strategy]?.label),
           h('h3', { id: 'exp-title' }, current.title),
-          current.simulated ? simBadge('Demo content, rule-selected') : null),
+          current.simulated ? simBadge('Demo content, rule-selected') : liveBadge('Written by AI · check the cited pages')),
         current.focus ? h('p', { class: 'exp-focus' }, current.focus) : null,
         current.diagram ? diagram(current.diagram) : null,
         h('ol', { class: ['exp-blocks', current.strategy === 'steps' || current.strategy === 'prerequisite' ? 'numbered' : 'plain'] },
@@ -125,7 +125,7 @@ function explanationSection(ctx, gap, current, exps, ui) {
   }
   return h('section', { class: 'card explain-section', 'aria-labelledby': 'fix-h' },
     h('h2', { id: 'fix-h' }, 'Fix: targeted explanation'),
-    h('p', { class: 'muted small' }, 'Built around the suspected cause, from your slides. Anything from outside the slides is labelled.'),
+    h('p', { class: 'muted small' }, 'Built around the suspected cause, from your material. Anything from outside your material is labelled.'),
     body);
 }
 
@@ -186,7 +186,12 @@ function practicePanel(ctx, gap, ui) {
   let content;
   if (!config.practice.enabled) content = h('p', { class: 'muted' }, 'Practice is turned off for this study.');
   else if (!ui.practice) content = h('div', null, button('Try a practice question', { variant: 'secondary', busy, onClick: loadTask }));
-  else if (!task) content = h('p', { class: 'muted' }, ui.practice.reason === 'exhausted' ? 'You’ve tried every practice question for this concept.' : 'No practice available.');
+  else if (!task) {
+    content = h('p', { class: 'muted' }, {
+      exhausted: 'You’ve tried every practice question for this concept.',
+      none_authored: 'No practice questions exist for this concept yet. Practice questions are written by people, and AI-generated practice is turned off for this study.',
+    }[ui.practice.reason] || 'No practice available.');
+  }
   else {
     content = h('div', { class: 'practice' },
       h('p', { class: 'reading q-small' }, task.prompt),
