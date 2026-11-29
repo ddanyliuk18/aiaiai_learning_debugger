@@ -38,6 +38,7 @@ budget, formal verification) run on every AI result exactly as in demo mode.
 | `sendChatMessage` | `learningChat.js` | yes |
 | `generatePracticeTask`, `evaluatePracticeAnswer` | none: authored bank in the browser | **never** (AI-generated practice is off, A2 scope cut) |
 | `generateFollowUpQuestion`, `extractConcepts` | folded into the operations above | rejected live |
+| `checkAccess` | none (handler only) | **never**: confirms the participant code, `AI_ENABLED`, key, Redis, kill switch and request limits; reserves 0 tokens. Used when a code is entered in live mode |
 
 Shared rules: `skills/protocol.js` (the AI Learning Debugger Protocol, untrusted-data handling),
 `skills/sourceValidator.js`, `skills/studentState.js`. Every response carries
@@ -103,8 +104,11 @@ and aggregated per day and operation in Redis (`ald:usage:YYYYMMDD`).
    for the project: it's the outer safety net.
 3. **Vercel env vars** (see `.env.example`): `OPENAI_API_KEY`, `OPENAI_MODEL=gpt-5.4-mini`,
    `PARTICIPANT_CODES`, `AI_ENABLED=true`, optional limits. Then **redeploy**.
-4. **Testers** open `https://<deployment>/?ai=live` once (remembered in the browser; `?ai=mock`
-   switches back) and enter their participant code during onboarding.
+4. **Testers** enter their participant code during onboarding (choosing *Internal team testing*
+   or *Formal research session*), then press the mode button in the header → **Switch to live AI**
+   (remembered in the browser; Settings → AI mode switches back). A link with `?ai=live` does the
+   same. In live mode a new code is checked with the server before it is saved; codes can be
+   added or changed later in Settings → Participation.
 
 ## Switching it off
 

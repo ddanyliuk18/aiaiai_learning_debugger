@@ -32,7 +32,7 @@ A4 story map was available, so the A2 MVP slice is treated as the approved relea
 | 15–17 AI abstraction, contracts, skills, mock/live | ✅ | Live backend implemented in Phase 2 (see below) |
 | 18–21 A3 analytics, events, feedback, research dashboard | ✅ | Local-only dashboard (see limitations) |
 | 22–25 Architecture, persistence, UX/a11y, Vercel | ✅ | |
-| 27 QA | ✅ | 32 automated tests + 21 browser checks + manual script |
+| 27 QA | ✅ | 63 automated tests + 35 browser checks + manual script |
 
 ## Phase 2: live AI → implementation
 
@@ -60,6 +60,16 @@ A4 story map was available, so the A2 MVP slice is treated as the approved relea
 | D11 | Server is **stateless**: the browser sends a small, budgeted context per request; the server validates every reference against exactly that context |
 | D12 | Answer keys of AI-written diagnostic questions are kept in the browser (needed by the stateless server). They only grade the student's own diagnostic, never a research check |
 | D13 | Quotas need Upstash Redis (free tier). No Redis → live AI off (fail closed) |
+
+## Internal testing release (0.3.0)
+
+| Request | Implementation | Where |
+|---|---|---|
+| Fix onboarding issues that block valid codes | Codes are normalized in the browser and on the server (case, en/em dashes, spaces, non-breaking/zero-width characters, quotes, full-width and Cyrillic look-alike letters); the format accepts 3–40 letters/digits/dashes/underscores instead of `1–6`-`3–10`; Enter submits; a code can be added, changed or removed after onboarding; in live mode the code is confirmed with the server (`checkAccess`, no model call) before it is saved; a non-Latin code is never put in an HTTP header | `src/domain/participantCode.js`, `src/ui/participantForm.js`, `api/_lib/handler.js` |
+| Visible live-mode control | Mode button in the header (“Switch”) opens a dialog with privacy text and **Switch to live AI / demo mode**; Settings → AI mode; a banner when live mode has no code. Switching strips `?ai=` so old links can’t override it | `src/ui/app.js`, `src/ui/screens/settings.js`, `src/config.js` |
+| Keep demo mode | Still the default; one click back from the header or Settings | |
+| Internal testing vs formal research | `participantKind = team` vs `study`, chosen with the code, shown in the header on every page and in Settings; metrics count only `study` | `src/analytics/events.js`, `docs/RESEARCH_AND_METRICS.md` |
+| Security controls, quotas, metric definitions | Unchanged: `checkAccess` goes through the same allow-list, switches, Redis kill switch and rate limits; A3 card formulas untouched | `tests/participant-access.test.js` |
 
 ## Conflicts and decisions
 

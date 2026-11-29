@@ -56,7 +56,7 @@ reversible: each is a single function in `metrics.js` or `topics.js`.
 ## Event catalog
 
 Defined in `src/analytics/events.js`. Every event has `eventId`, `ts`, `participantId`,
-`participantKind` (`study`/`demo`), `sessionId`, `aiMode`, `appVersion`, stable ids
+`participantKind` (`study` = formal research session, `team` = internal team testing, `demo` = no code), `sessionId`, `aiMode`, `appVersion`, stable ids
 (`projectId`, `topicId`, `gapId`, `explanationId`, `answerId`, `attemptId`, `questionId`,
 `diagnosticId`) and sanitized `props` (no free text).
 
@@ -75,6 +75,13 @@ exports, and onboarding tells participants this.
 ## Research workflow during the frontend phase
 
 1. Give each tester a pseudonymous code (`T5-XXXX`). Without a code, activity is demo data.
+   With a code, onboarding asks for the session type: **Formal research session** (`study`) or
+   **Internal team testing** (`team`). Only `study` activity counts toward the A3 cards; `team`
+   and `demo` appear only when the researcher ticks "include demo and internal-testing activity".
+   The header shows "Internal testing" / "Research session" on every page, and the type can be
+   corrected in Settings → Participation (events already recorded keep the type they had).
+   Codes are normalized (case, dashes, spaces, Cyrillic look-alike letters), so `t5–k7q2` and
+   `T5-K7Q2` are the same participant.
 2. Testers use the deployed link. Data stays in their browser.
 3. After the session (and after the 7-day follow-up), testers use **Settings → Download my data** and send the JSON file to the team.
 4. A researcher opens **Research view → Data & export → Import participant exports** (merging is deduplicated) and **Import team sheet (CSV)** for channel, access date, invites and paid-pilot intent (template provided).
@@ -83,8 +90,10 @@ exports, and onboarding tells participants this.
 > Simulated vs live: every event carries `aiMode` (`mock` or `live`) in its context, and
 > diagnostics, analyses, explanations and chat replies store `simulated: true|false` (live
 > records also store `model` and `promptVersion`). Filter by `aiMode` when comparing Wizard-of-Oz
-> or demo sessions with live-AI sessions. Codes used by the team for internal testing should
-> be excluded from study metrics (e.g. give them a `TEAM-` prefix).
+> or demo sessions with live-AI sessions. Internal team testing is separated by
+> `participantKind = team` (chosen by the tester, visible in the header). For extra safety, give
+> team members codes that can't be confused with participant codes (e.g. `T5-TEAM1`) and check
+> the Participants tab before analysis.
 
 > ⚠ The Research view has **no access control**. It is a local developer tool. Real participant
 > data for the live study needs server-side persistence and a protected dashboard (see

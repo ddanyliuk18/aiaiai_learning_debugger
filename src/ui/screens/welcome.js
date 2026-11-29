@@ -4,11 +4,12 @@ import { button, field } from '../components.js';
 import { companionSvg, PALETTES } from '../../companion/sprite.js';
 import { saveCompanion } from '../../companion/companion.js';
 import { createParticipant } from '../../analytics/events.js';
+import { participantFields, confirmParticipantCode } from '../participantForm.js';
 
 const CHANNELS = { group_chat: 'Group chat', classmate: 'A classmate', teacher: 'Teacher or TA', social: 'Social media', other: 'Other', none: 'Prefer not to say' };
 
 export function welcomeScreen(ctx) {
-  const ui = ctx.ui.welcome || (ctx.ui.welcome = { step: 0, code: '', channel: null, error: null, name: ctx.companion().name, palette: ctx.companion().palette });
+  const ui = ctx.ui.welcome || (ctx.ui.welcome = { step: 0, code: '', kind: null, channel: null, error: null, notice: null, checking: false, name: ctx.companion().name, palette: ctx.companion().palette });
   if (ctx.participant() && ui.step === 0) ui.step = 3; // already onboarded: nothing to do
   const steps = [intro, participation, meet];
   if (ui.step >= 3) {
@@ -40,25 +41,27 @@ function intro(ctx, ui) {
 }
 
 function participation(ctx, ui) {
-  const pattern = new RegExp(ctx.config.research.participantCodePattern);
-  const input = h('input', { id: 'pcode', type: 'text', value: ui.code, autocomplete: 'off', spellcheck: 'false', placeholder: 'e.g. T5-K7Q2', 'aria-describedby': 'pcode-hint' + (ui.error ? ' pcode-err' : ''), 'aria-invalid': ui.error ? 'true' : null,
-    on: { input: (e) => { ui.code = e.target.value; } } });
-  const finish = (withCode) => {
-    const code = ui.code.trim().toUpperCase();
-    if (withCode && !pattern.test(code)) { ui.error = 'That doesn’t look like a participant code. Check the code the team sent you, or continue without one.'; ctx.rerender(); return; }
+  const finish = async (withCode) => {
+    if (ui.checking) return;
+    let chosen = null;
+    if (withCode) {
+      ui.checking = true; ctx.rerender();
+      try { chosen = await confirmParticipantCode(ctx, ui); } finally { ui.checking = false; }
+      if (!chosen) { ctx.rerender(); document.getElementById('pcode')?.focus(); return; }
+    }
     ui.error = null;
-    const p = createParticipant(ctx.storage, { code: withCode ? code : null, channel: ui.channel, now: ctx.now() });
+    const p = createParticipant(ctx.storage, { code: chosen?.code || null, kind: chosen?.kind, channel: ui.channel, now: ctx.now() });
     ctx.setParticipant(p);
     ctx.touch();
     ctx.analytics.track('student_access_granted', { channel: ui.channel || 'unknown', source: 'first_app_entry', withCode: withCode }, { dedupeKey: 'access' });
+    if (chosen?.notice) ctx.toast(chosen.notice, chosen.warn ? 'error' : 'success');
     ui.step = 2;
     ctx.rerender();
   };
-  return h('div', { class: 'card welcome-card' },
+  return h('form', { class: 'card welcome-card', novalidate: true, on: { submit: (e) => { e.preventDefault(); finish(true); } } },
     h('h1', null, 'Are you taking part in the study?'),
     h('p', null, 'If the team gave you a participant code, enter it so your sessions can be linked across days and devices. No account, no email.'),
-    field('Participant code (optional)', input, { id: 'pcode', hint: 'Codes look like T5-K7Q2. Without a code, your activity is marked as demo data.' }),
-    ui.error ? h('p', { class: 'field-error', id: 'pcode-err', role: 'alert' }, ui.error) : null,
+    ...participantFields(ctx, ui, { idPrefix: 'pcode' }),
     h('fieldset', { class: 'choices' },
       h('legend', null, 'How did you hear about us? (optional)'),
       h('div', { class: 'chip-group' }, Object.entries(CHANNELS).map(([k, label]) => h('label', { class: ['chip-radio', ui.channel === k && 'is-checked'] },
@@ -69,11 +72,12 @@ function participation(ctx, ui) {
         h('li', null, 'Learning events: which questions you answered, which gaps you confirmed or rejected, which checks you passed.'),
         h('li', null, 'Your answers to the optional feedback form.'),
         h('li', null, 'Not recorded for research: the text of your chat messages, your written reasoning, or the content of material you upload.'),
+        h('li', null, 'Internal team testing is labelled as such and kept out of the research metrics.'),
         ctx.simulated ? null : h('li', null, h('strong', null, 'Live AI: '), 'to answer you, the text you submit (answers, reasoning, chat messages and the text of material you add) is sent to OpenAI, an external AI provider. Don’t include personal information. Live AI needs a participant code from the team.'),
         h('li', null, 'Everything is stored in this browser. You can download or delete it in Settings.'))),
     h('div', { class: 'row end' },
-      button('Continue without a code', { variant: 'secondary', onClick: () => finish(false) }),
-      button('Continue with my code', { variant: 'primary', onClick: () => finish(true) })));
+      button('Continue without a code', { variant: 'secondary', disabled: ui.checking, onClick: () => finish(false) }),
+      button(ui.checking ? 'Checking your code…' : 'Continue with my code', { variant: 'primary', type: 'submit', busy: ui.checking })));
 }
 
 function meet(ctx, ui) {

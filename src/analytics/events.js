@@ -1,6 +1,7 @@
 // Centralized analytics. Every product event goes through track().
 // - Stable pseudonymous ids (participant, session, project, topic, gap, explanation, answer, attempt).
-// - Demo activity and study activity are separated by participantKind.
+// - Activity is separated by participantKind: 'study' (formal research session), 'team' (internal
+//   team testing) and 'demo' (no code). Only 'study' counts toward the A3 metrics.
 // - Idempotency via dedupeKey prevents double counting (double clicks, re-renders, re-imports).
 // - Privacy: free text (chat, reasoning, material content) is never recorded in events.
 
@@ -114,14 +115,33 @@ export function loadParticipant(storage) {
   return storage.get('participant');
 }
 
-export function createParticipant(storage, { code = null, channel = null, now }) {
+export const SESSION_KINDS = ['study', 'team'];
+
+/** `kind` applies only with a code: 'study' = formal research session, 'team' = internal testing. */
+export function createParticipant(storage, { code = null, kind = 'study', channel = null, now }) {
   const p = {
     participantId: code ? code : uid('demo'),
-    kind: code ? 'study' : 'demo',
+    kind: code ? (SESSION_KINDS.includes(kind) ? kind : 'study') : 'demo',
     code,
     channel,
     createdAt: now,
     deviceId: uid('dev'),
+  };
+  storage.set('participant', p);
+  return p;
+}
+
+/**
+ * Adds, changes or removes the code / session type later (Settings). Activity recorded before keeps
+ * the participant id and kind it was recorded with.
+ */
+export function updateParticipant(storage, prev, { code = null, kind = 'study', now }) {
+  const p = {
+    ...(prev || { channel: null, createdAt: now, deviceId: uid('dev') }),
+    participantId: code ? code : (prev?.kind === 'demo' ? prev.participantId : uid('demo')),
+    kind: code ? (SESSION_KINDS.includes(kind) ? kind : 'study') : 'demo',
+    code,
+    updatedAt: now,
   };
   storage.set('participant', p);
   return p;

@@ -13,11 +13,12 @@ import { LIVE_OPERATIONS } from './operations.js';
 import { PROTOCOL_VERSION } from './skills/protocol.js';
 import { callStructured, createOpenAIClient, modelSettings } from './model.js';
 import { createQuota, quotaLimits, storeFromEnv, participantKey } from './quota.js';
+import { normalizeParticipantCode } from '../../src/domain/participantCode.js';
 
 const MAX_BODY = { analyzeMaterial: 320 * 1024, default: 96 * 1024 };
 
 export function allowedCodes(env) {
-  return new Set(String(env.PARTICIPANT_CODES || '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean));
+  return new Set(String(env.PARTICIPANT_CODES || '').split(',').map(normalizeParticipantCode).filter(Boolean));
 }
 
 export function aiEnabled(env) {
@@ -47,21 +48,24 @@ export function createHandler({ env = process.env, modelClient = null, store, no
       operation = typeof body.operation === 'string' ? body.operation.slice(0, 40) : null;
       const size = JSON.stringify(body).length;
       if (size > (MAX_BODY[operation] || MAX_BODY.default)) throw new ApiError(413, 'invalid_request', 'Request too large.');
-      if (!Object.hasOwn(OPERATIONS, operation)) throw new ApiError(400, 'invalid_request', 'Unknown operation.');
-      if (!Object.hasOwn(LIVE_OPERATIONS, operation)) {
+      // `checkAccess` lets the app confirm a participant code (and that live AI is on) without a
+      // model call. It passes every check below except the request contract and costs no tokens.
+      const isCheck = operation === 'checkAccess';
+      if (!isCheck && !Object.hasOwn(OPERATIONS, operation)) throw new ApiError(400, 'invalid_request', 'Unknown operation.');
+      if (!isCheck && !Object.hasOwn(LIVE_OPERATIONS, operation)) {
         throw new ApiError(400, 'invalid_request', ['generatePracticeTask', 'evaluatePracticeAnswer'].includes(operation)
           ? 'Practice is served from the team-authored bank; AI-generated practice is turned off.'
           : 'This operation is not available in live mode.');
       }
 
       // Access: only invited participants. No configured codes = nobody (fail closed).
-      const code = String(req.headers?.['x-participant-code'] || '').trim().toUpperCase();
+      const code = normalizeParticipantCode(req.headers?.['x-participant-code']);
       const codes = allowedCodes(env);
       if (!codes.size || !code || !codes.has(code)) throw new ApiError(401, 'unauthorized', 'Live AI needs a participant code from the team. Your code was not accepted.');
       pid = participantKey(code, env.PARTICIPANT_HASH_SALT || '');
 
       const payload = body.payload;
-      const errors = validateRequest(operation, payload);
+      const errors = isCheck ? [] : validateRequest(operation, payload);
       if (errors.length) throw new ApiError(400, 'invalid_request', errors.slice(0, 3).join('; '));
 
       if (!aiEnabled(env)) throw new ApiError(503, 'ai_disabled', 'Live AI is switched off on the server. Demo mode still works.');
@@ -70,6 +74,12 @@ export function createHandler({ env = process.env, modelClient = null, store, no
       if (!quotaStore) throw new ApiError(503, 'unavailable', 'Usage limits are not configured on the server, so live AI stays off.');
       const quota = createQuota({ store: quotaStore, limits: quotaLimits(env), now });
       const settings = modelSettings(env);
+
+      if (isCheck) {
+        const reservation = await quota.reserve({ pid, estimate: 0 }); // kill switch + request limits
+        await quota.release(reservation);
+        return send(200, { ok: true, data: { access: 'live', model: settings.model }, meta: { provider: 'live', simulated: false, model: settings.model } });
+      }
 
       const plan = LIVE_OPERATIONS[operation](payload);
       const estimate = plan.call ? Math.ceil((plan.call.instructions.length + plan.call.input.length) / 3) + plan.call.maxOutputTokens : 0;

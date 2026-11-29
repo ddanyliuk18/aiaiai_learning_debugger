@@ -1,10 +1,13 @@
 // Central configuration. Everything a researcher or engineer may want to change lives here.
-// Developer overrides: Settings → Developer (stored locally) or URL parameters:
+// AI mode: the mode button in the header or Settings → AI mode (remembered in this browser).
+// URL parameters, e.g. for links sent to testers:
 //   ?ai=live            use the live backend (/api/ai) instead of the simulated demo AI
 //                       (remembered in this browser; ?ai=mock switches back)
 //   ?mockError=<op>     make the demo AI fail for one operation (e.g. generateExplanation)
 
-export const APP_VERSION = '0.2.0';
+import { PARTICIPANT_CODE_PATTERN } from './domain/participantCode.js';
+
+export const APP_VERSION = '0.3.0';
 
 export const DEFAULT_CONFIG = Object.freeze({
   appVersion: APP_VERSION,
@@ -58,8 +61,9 @@ export const DEFAULT_CONFIG = Object.freeze({
     maxTextChars: 60000,
   },
   research: {
-    // Pseudonymous participant codes handed out by the team, e.g. "T5-K7Q2".
-    participantCodePattern: '^[A-Z0-9]{1,6}-[A-Z0-9]{3,10}$',
+    // Pseudonymous participant codes handed out by the team, e.g. "T5-K7Q2". Input is normalized
+    // first (case, dashes, spaces, Cyrillic look-alikes): see domain/participantCode.js.
+    participantCodePattern: PARTICIPANT_CODE_PATTERN,
   },
 });
 
@@ -85,4 +89,15 @@ export function loadConfig(storage, search = '') {
 export function saveDevConfig(storage, patch) {
   const dev = storage.get(DEV_KEY) || {};
   storage.set(DEV_KEY, { ...dev, ...patch });
+}
+
+/**
+ * Switches between demo and live AI and reloads (the provider is chosen at start-up). A `?ai=`
+ * parameter is removed from the address first, otherwise it would override the new choice.
+ */
+export function switchAiMode(storage, mode, loc = globalThis.location) {
+  if (mode !== 'live' && mode !== 'mock') return;
+  saveDevConfig(storage, { aiMode: mode });
+  const url = new URL(loc.href);
+  if (url.searchParams.has('ai')) { url.searchParams.delete('ai'); loc.replace(url.toString()); } else loc.reload();
 }

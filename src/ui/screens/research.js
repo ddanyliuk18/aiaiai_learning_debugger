@@ -55,7 +55,7 @@ export function researchScreen(ctx) {
     h('div', { class: 'callout callout-warn' },
       h('p', null, h('strong', null, 'Local developer view. '), 'It shows data stored in this browser plus files you load. It has no access control, so don’t use it to keep real participant data on a shared device. A protected server-side dashboard is required for live research data (see docs/RESEARCH_AND_METRICS.md).')),
     h('div', { class: 'row wrap research-controls' },
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: ui.includeDemo, on: { change: (e) => { ui.includeDemo = e.target.checked; ui.week = null; ctx.rerender(); } } }), 'Include demo activity (marked as demo, not study data)'),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: ui.includeDemo, on: { change: (e) => { ui.includeDemo = e.target.checked; ui.week = null; ctx.rerender(); } } }), 'Include demo and internal-testing activity (not study data)'),
       weeks.length ? h('label', null, 'Week ', h('select', { on: { change: (e) => { ui.week = e.target.value; ctx.rerender(); } } }, weeks.map((w) => h('option', { value: w.key, selected: w.key === ui.week }, `${w.key} (from ${w.start.slice(0, 10)})`)))) : null),
     h('nav', { class: 'tabs', 'aria-label': 'Research sections' }, [['metrics', 'A3 metrics'], ['participants', 'Participants'], ['verification', 'Formal recheck'], ['data', 'Data & export']].map(([k, label]) =>
       h('button', { type: 'button', class: ['tab', ui.tab === k && 'is-active'], 'aria-pressed': String(ui.tab === k), on: { click: () => { ui.tab = k; ctx.rerender(); } } }, label))),
@@ -72,10 +72,10 @@ export function researchScreen(ctx) {
 
 function metricsTab(m, ui) {
   if (!m.scope.participantCount) {
-    return emptyState({ title: 'No study data yet', body: ui.includeDemo ? 'No activity recorded at all.' : 'No study participants have activity in this browser. Load participant exports in “Data & export”, or include demo activity to check the calculations.', iconName: 'chart' });
+    return emptyState({ title: 'No study data yet', body: ui.includeDemo ? 'No activity recorded at all.' : 'No study participants have activity in this browser. Load participant exports in “Data & export”, or include demo and internal-testing activity to check the calculations.', iconName: 'chart' });
   }
   return h('div', null,
-    h('p', { class: 'muted small' }, `${m.scope.participantCount} participant(s) in scope${m.scope.includeDemo ? ', including demo activity' : ''}. Targets are goals from Team5_A3.pdf, not results. With five students, one person moves a rate by 20 points.`),
+    h('p', { class: 'muted small' }, `${m.scope.participantCount} participant(s) in scope${m.scope.includeDemo ? ', including demo and internal-testing activity' : ''}. Targets are goals from Team5_A3.pdf, not results. With five students, one person moves a rate by 20 points.`),
     h('div', { class: 'metric-grid' }, m.cards.map((c) => h('article', { class: ['metric', `ms-${c.status}`] },
       h('header', null, h('span', { class: 'metric-n' }, `#${c.card}`), h('h3', null, c.name)),
       h('div', { class: 'metric-values' },

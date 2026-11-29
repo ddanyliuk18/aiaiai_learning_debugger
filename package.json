@@ -1,6 +1,6 @@
 {
   "name": "ai-learning-debugger",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "AI Learning Debugger: an adaptive learning diagnostic MVP that finds why a student is stuck, not just what they got wrong.",
   "type": "module",

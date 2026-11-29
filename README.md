@@ -30,13 +30,14 @@ Requirements: Node.js ≥ 20. Run `npm install` once (one runtime dependency: th
 
 ```bash
 npm start          # http://localhost:5173  (static server + /api functions, reads .env.local)
-npm test           # 55 unit/integration tests (node:test), incl. live mode with a fake OpenAI client
-npm run qa         # headless-browser journey: 24 checks + screenshots in qa-artifacts/
+npm test           # 63 unit/integration tests (node:test), incl. live mode with a fake OpenAI client
+npm run qa         # headless-browser journey: 35 checks + screenshots in qa-artifacts/
 ```
 
 To try live AI locally: copy `.env.example` to `.env.local`, fill in `OPENAI_API_KEY`, set
 `AI_ENABLED=true`, `PARTICIPANT_CODES=T5-DEV01`, `QUOTA_STORE=memory`, run `npm start` and open
-`http://localhost:5173/?ai=live` with code `T5-DEV01`.
+`http://localhost:5173`, enter code `T5-DEV01` and switch to **Live AI** with the mode button in
+the header.
 
 `npm run qa` needs Chrome or Edge installed (`CHROME=/path/to/browser` to override).
 
@@ -65,8 +66,8 @@ The app is static ES modules with no build step, plus one serverless function in
 4. Share the deployment URL and hand out participant codes.
 
 **Live AI**: connect a free Upstash Redis (Vercel Marketplace), set the server-side variables
-from [`.env.example`](.env.example) in Vercel (never in client code), redeploy, and open the
-app with `?ai=live`. Step by step, plus how to switch it off instantly:
+from [`.env.example`](.env.example) in Vercel (never in client code), redeploy, and switch to
+**Live AI** with the mode button in the header (or open the app with `?ai=live`). Step by step, plus how to switch it off instantly:
 [docs/AI_INTEGRATION.md](docs/AI_INTEGRATION.md). If anything is missing, `/api/ai` answers
 with an honest error and the UI shows it. It **never** falls back to simulated answers.
 
@@ -75,8 +76,8 @@ with an honest error and the UI shows it. It **never** falls back to simulated a
 | How | Effect |
 |---|---|
 | default | Demo mode: simulated AI, no key required |
-| `?ai=live` in the URL (remembered in this browser), or Settings → Developer options | Live mode: calls `/api/ai` (needs a participant code) |
-| `?ai=mock` | Back to demo mode |
+| Mode button in the header (“Switch”), or Settings → AI mode | Switches between demo and live AI (remembered in this browser; the page reloads, progress stays) |
+| `?ai=live` / `?ai=mock` in the URL | Same, for links sent to testers (remembered; the switch removes the parameter so an old link can’t override a later choice) |
 | `?mockError=generateExplanation` (any operation name) | Demo mode with one operation forced to fail, to test error states |
 
 ## Repository layout

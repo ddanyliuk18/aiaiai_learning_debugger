@@ -3,8 +3,8 @@
 ## Automated
 
 ```bash
-npm test      # 55 node:test cases: domain, workflow, AI mock, analytics, metrics, live AI
-npm run qa    # headless Chrome/Edge: full journey, 24 checks, screenshots in qa-artifacts/
+npm test      # 63 node:test cases: domain, workflow, AI mock, analytics, metrics, live AI, participant access
+npm run qa    # headless Chrome/Edge: full journey, 35 checks, screenshots in qa-artifacts/
 ```
 
 `npm test` (files in `tests/`):
@@ -47,15 +47,16 @@ Run on desktop Chrome and on a phone. Use a fresh browser profile or Settings �
 10. **Chat.** Ask a covered question (slide chips), a vague one ("I'm confused"), an uncovered one ("what is a hyperbola?"), and use the question builder.
 11. **Companion.** Change name, colour, accessory and decorations. Reload; the changes persist. Toggle reduce motion; animations stop.
 12. **Research view.** Study-only scope; metrics show measured / target / source; import a participant export twice (no duplicates); import the team-sheet CSV; export CSVs (open in a spreadsheet and check that no cell starts with a live formula).
-13. **Errors.** Append `?mockError=generateExplanation` and open an explanation: an error panel with retry appears. Try `?ai=live`: honest "not configured" errors, no simulated answers.
+13. **Errors.** Append `?mockError=generateExplanation` and open an explanation: an error panel with retry appears. Switch to live AI with the header button on a server without a key: honest "not configured" errors, no simulated answers.
 14. **Accessibility.** Visible focus everywhere; screen reader announces the question, options, status badges and toasts. Zoom to 200%. Check dark mode contrast.
 
 ## Live AI checklist (after configuring Vercel, before inviting testers)
 
-Use a team code from `PARTICIPANT_CODES` and open the deployment with `?ai=live`.
+Use a team code from `PARTICIPANT_CODES`, choose **Internal team testing** during onboarding,
+then press the mode button in the header → **Switch to live AI**.
 
-1. Header shows **Live AI**; the mode dialog mentions OpenAI and privacy.
-2. Without a code (Settings → Reset, continue without a code): any AI action → "Access code not accepted".
+1. Header shows **Live AI · Internal testing**; the mode dialog mentions OpenAI, privacy and the session type.
+2. Settings → Participation → change the code to one that is not in `PARTICIPANT_CODES`: "The server doesn’t accept …", nothing saved. Your real code (any case, with an en dash or spaces) → "Code accepted for live AI (model)". Remove code → a banner "Live AI needs a participant code"; any AI action → "Access code not accepted".
 3. Example project → topic 1: team questions appear; answer the first one wrong → an AI follow-up with "Why I’m asking". Finish → the diagnosis shows evidence, certainty, cause.
 4. Confirm a gap → explanation with slide chips that open the right slide; "Explain differently" gives a different strategy each time.
 5. Team recheck still works and is the only way to close a gap.

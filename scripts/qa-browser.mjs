@@ -113,11 +113,17 @@ try {
   await shot('01-welcome');
   await click('Continue');
   await waitText('Are you taking part');
-  await type('#pcode', 'bad code');
+  await type('#pcode', 'T5/QA01');
   await click('Continue with my code');
   check('invalid participant code is rejected', await has('doesn’t look like a participant code'));
-  await type('#pcode', 't5-qa01');
+  // pasted from a chat on a Ukrainian keyboard: Cyrillic т, an en dash, spaces
+  await type('#pcode', ' т5–qa01 ');
+  check('pasted code is normalized (Cyrillic look-alikes, dashes, spaces)', await has('We’ll read this as T5-QA01'));
   await click('Group chat', 'label');
+  await click('Continue with my code');
+  check('session type must be chosen with a code', await has('Choose whether this is internal team testing or a formal research session'));
+  await fullShot('01b-participation');
+  await click('Formal research session', 'label');
   await click('Continue with my code');
   await waitText('Meet your study companion');
   await type('#cname', 'Pixel');
@@ -285,6 +291,18 @@ try {
   await click('Formal recheck', 'button.tab');
   await fullShot('19-research-formal');
 
+  // ----- settings: session type can be changed later (internal testing vs research) -----
+  await send('Page.navigate', { url: BASE + '#/settings' });
+  await waitText('Participation');
+  check('settings show the formal research session', await has('Formal research session'));
+  await click('Change code or session type');
+  await click('Internal team testing', 'label');
+  await click('Save code');
+  await waitFor(`document.getElementById('set-current-kind')?.textContent.includes('Internal team testing')`, 'session type saved');
+  check('header marks internal team testing', await evaluate(`document.querySelector('#mode-pill .session-tag')?.textContent === 'Internal testing'`));
+  check('header renders no stray text', await evaluate(`!/\\b(null|undefined)\\b/.test(document.querySelector('header').innerText)`));
+  await fullShot('26-settings-participation');
+
   // ----- error state (simulated AI failure) -----
   await send('Page.navigate', { url: BASE + '?mockError=sendChatMessage#/project/proj-example-l2/chat' });
   await waitText('Ask me anything');
@@ -317,13 +335,44 @@ try {
   check('custom topic diagnostic refused in demo mode', true);
   await fullShot('24-custom-project');
 
-  // ----- live mode without a configured backend: honest error, no fallback -----
-  await send('Page.navigate', { url: BASE + '?ai=live#/project/proj-example-l2/chat' });
+  // ----- live mode, switched on with the visible header control (no URL parameter) -----
+  await send('Page.navigate', { url: BASE + '#/project/proj-example-l2/chat' });
+  await waitText('Ask me anything');
+  await evaluate(`document.getElementById('mode-pill').click()`);
+  await waitFor(`!!document.getElementById('mode-switch')`, 'mode dialog');
+  check('mode dialog names the session type', await evaluate(`document.querySelector('dialog').innerText.includes('Internal team testing as T5-QA01')`));
+  await shot('27-mode-dialog');
+  await evaluate(`document.getElementById('mode-switch').click()`);
+  await waitFor(`document.getElementById('mode-pill')?.textContent.includes('Live AI')`, 'live mode after switching', 10000);
+  check('header control switches to live AI', true);
+  // live mode without a configured backend: honest error, no fallback
   await waitText('Ask me anything');
   await type('#chat-input', 'what is a sigma algebra');
   await click('Send', 'button');
   await waitText('couldn’t be answered', 8000);
   check('live mode without backend shows an error, not simulated data', !(await has('closed under countable unions as well')));
+
+  // ----- live mode: participant codes are checked with the server before they are saved -----
+  await send('Page.navigate', { url: BASE + '#/settings' });
+  await waitText('Participation');
+  await click('Change code or session type');
+  await type('#set-code', 't5-nope');
+  await click('Save code');
+  await waitText('doesn’t accept T5-NOPE', 8000);
+  check('live mode: a code the server rejects is not saved', await evaluate(`document.getElementById('set-current-code')?.textContent === 'T5-QA01'`));
+  await type('#set-code', 'T5-QA01');
+  await click('Save code');
+  await waitFor(`!document.getElementById('set-code') && document.body.innerText.includes('Live AI can’t be confirmed right now')`, 'code saved with an honest notice', 8000);
+  check('accepted code saved; unconfigured server reported honestly', true);
+  await click('Remove code');
+  await waitFor(`!!document.querySelector('.live-banner')`, 'live banner');
+  check('live mode without a code shows a visible prompt', await evaluate(`document.querySelector('.live-banner').innerText.includes('Live AI needs a participant code')`));
+  await shot('28-live-without-code');
+  await click('Add a participant code');
+  await type('#set-code', 'T5-QA01');
+  await click('Internal team testing', 'label');
+  await click('Save code');
+  await waitFor(`!document.querySelector('.live-banner') && document.getElementById('set-current-code')?.textContent === 'T5-QA01'`, 'code added back', 8000);
 
   // ----- live mode: PDF text extraction in the browser (pdf.js under the strict CSP) -----
   const pdfPath = join(out, 'qa-lecture.pdf');
@@ -347,9 +396,13 @@ try {
   check('PDF text extracted page by page in the browser', extracted && extracted.pages === 2 && /Conditional probability/.test(extracted.text) && /independent/.test(extracted.text), JSON.stringify(extracted));
   check('analysis failure is shown honestly, nothing simulated', extracted?.status === 'error' && !(await has('Analyzed by AI')));
   await fullShot('25-live-material-error');
-  await evaluate(`localStorage.setItem('ald:v1:devConfig', JSON.stringify({ aiMode: 'mock' }))`);
-  await send('Page.navigate', { url: BASE + '#/' });
-  await sleep(300);
+
+  // ----- back to demo from Settings, even when the address still says ?ai=live -----
+  await send('Page.navigate', { url: BASE + '?ai=live#/settings' });
+  await waitText('AI mode');
+  await click('Demo: simulated AI', 'label');
+  await waitFor(`!location.search.includes('ai=') && document.getElementById('mode-pill')?.textContent.includes('Demo')`, 'demo mode after switching back', 10000);
+  check('switching to demo removes ?ai=live so an old link cannot override the choice', true);
 
   // ----- dark theme & mobile -----
   await send('Page.navigate', { url: BASE + '#/' });
