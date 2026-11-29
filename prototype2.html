@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Learning Debugger – prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600&family=Spectral:wght@500;700&display=swap">
+<style>
+:root{--bg:#f6f7f9;--fg:#1c2330;--mut:#5d6878;--card:#fff;--line:#d5dae2;--acc:#0e6b8a;--accfg:#fff;--bug:#b3321f;--bugbg:#fbeae7;--ok:#22733f;--okbg:#e5f4ea;--warn:#8a5a00;--warnbg:#fff3d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12161d;--fg:#e8ebf0;--mut:#9aa5b5;--card:#1b212b;--line:#323b49;--acc:#5cbad9;--accfg:#08222c;--bug:#ff9b8a;--bugbg:#3a1e1a;--ok:#8fd6a6;--okbg:#1b3324;--warn:#f0c46a;--warnbg:#38300f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12161d;--fg:#e8ebf0;--mut:#9aa5b5;--card:#1b212b;--line:#323b49;--acc:#5cbad9;--accfg:#08222c;--bug:#ff9b8a;--bugbg:#3a1e1a;--ok:#8fd6a6;--okbg:#1b3324;--warn:#f0c46a;--warnbg:#38300f}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px 16px 80px}
+h1,h2,h3{font-family:Spectral,Georgia,serif;line-height:1.2;margin:.3em 0 .4em}h1{font-size:1.9rem}h2{font-size:1.45rem}h3{font-size:1.1rem}
+p{margin:.4em 0}.mut{color:var(--mut);font-size:.9rem}
+nav{display:flex;gap:4px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:14px;padding-bottom:6px;flex-wrap:wrap}
+nav .brand{font-family:Spectral,Georgia,serif;font-weight:700;margin-right:auto}
+nav button{border:0;background:none;padding:8px 12px;margin:0;border-radius:8px}nav button.on{background:var(--acc);color:var(--accfg);font-weight:600}
+.note{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:.85rem;margin:10px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.grid .card{margin:0}
+.gap{border-left:4px solid var(--bug)}.gap.confirmed{border-left-color:var(--ok)}.gap.rejected{opacity:.5;border-left-color:var(--line)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:10px 14px;margin:4px 6px 4px 0;min-height:44px}
+button.pri{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.opt{display:block;width:100%;text-align:left}
+.chip{display:inline-block;min-height:0;padding:0 9px;margin:0 0 0 6px;border-radius:99px;font-size:.78rem;background:var(--okbg);color:var(--ok);border-color:transparent}
+.tag{display:inline-block;font-size:.78rem;border-radius:99px;padding:1px 9px;margin-left:6px;background:var(--warnbg);color:var(--warn)}.tag.bug{background:var(--bugbg);color:var(--bug)}.tag.ok{background:var(--okbg);color:var(--ok)}
+.prog{height:6px;background:var(--line);border-radius:9px;margin:8px 0 14px}.prog i{display:block;height:100%;background:var(--acc);border-radius:9px}
+.err{background:var(--bugbg);color:var(--bug);border-radius:8px;padding:10px 12px;margin:10px 0}.good{background:var(--okbg);color:var(--ok);border-radius:8px;padding:10px 12px;margin:10px 0}
+a{color:var(--acc)}ol.steps{padding-left:20px}ol.steps li{margin:8px 0}
+.msg{max-width:88%;padding:10px 12px;border-radius:12px;margin:8px 0;border:1px solid var(--line);background:var(--card)}.msg.u{margin-left:auto;background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+input,select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);min-height:44px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.row input{flex:1;min-width:150px}
+#mod{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#mod .card{max-width:480px;width:100%}
+</style></head>
+<body><main id="app"></main>
+<script>
+var SL={4:"A point is thrown onto [0,1) (like random hashing), all positions equally likely. Every single outcome must have probability 0.",5:"P([a,b)) = b − a. For pairwise disjoint intervals the probabilities add up.",6:"Geometric definition of probability: P(A) = m(A) / m(Ω), where m is the n-dimensional volume.",9:"Meeting problem: Ω = [0,1]². They meet exactly when |x − y| ≤ 1/4.",10:"The complement is two right triangles with legs 3/4, so P(meet) = 1 − (3/4)² = 7/16.",17:"Buffon’s needle: π ≈ 2ln/(am). An example of a Monte Carlo method.",20:"Bertrand’s paradox: “a random chord” is ambiguous; different reasonable readings give different answers.",23:"The bug region x + y < 0.1 is a triangle of area 0.005, so one test finds the bug with probability 0.005.",24:"P(bug found at least once in N tests) = 1 − (1 − p)^N. For p = 0.005, N = 1000 this is about 0.993.",27:"An algebra contains Ω and is closed under complements and finite unions.",34:"A σ-algebra: Ω ∈ F, closed under complements, closed under countable unions.",37:"The Borel σ-algebra is the smallest σ-algebra containing the intervals [a,b). Single points {a} are Borel.",48:"Probability P: F → [0,1] with P1 non-negativity, P2 P(Ω) = 1, P3 σ-additivity for pairwise disjoint events.",51:"A probability space is a triple (Ω, F, P).",53:"P(Aᶜ) = 1 − P(A), because Ω = A ∪ Aᶜ with A, Aᶜ disjoint and P(Ω) = 1.",58:"P(A ∪ B) = P(A) + P(B) − P(A ∩ B)."};
+var COURSE={name:"Probability Theory for CS",uni:"KSE · Lecture 2 by Rozora Iryna",slides:79,
+ topics:[["Geometric probability","4–25"],["Buffon’s needle","11–19"],["Bertrand’s paradox","20"],["Randomized testing (CS)","22–24"],["Algebra and σ-algebra, Borel sets","27–46"],["Axioms and properties of probability","47–78"]]};
+var qs=[
+ {c:"pt",q:"A point is thrown uniformly onto [0, 1). What is the probability that it lands exactly on 0.5?",o:["1/2","0","A tiny positive number"],a:1},
+ {c:"geo",q:"Two people arrive at random within one hour and each waits 15 minutes. What is the probability they meet?",o:["1/4","9/16","7/16"],a:2},
+ {c:"sigma",q:"Which requirement turns an algebra into a σ-algebra?",o:["Closed under complements","Closed under countable unions","Contains the empty set"],a:1},
+ {c:"ax",q:"P3 (σ-additivity) lets you add the probabilities of events that are…",o:["Independent","Equally likely","Pairwise disjoint"],a:2},
+ {c:"test",q:"One random test finds a bug with probability p. After N independent tests, P(bug found at least once) is…",o:["N·p","1 − (1 − p)^N","(1 − p)^N"],a:1}];
+var CS={
+ pt:{n:"Probability of a single point",st:[["[0,1) has uncountably many points, so you cannot give each a positive probability and still add up to 1.",4],["So P({x}) = 0 for every single point. We give probability to intervals instead: P([a,b)) = b − a.",5],["Zero does not mean impossible: the point lands somewhere, but any exact value has probability 0.",null]],alt:"Ask for the chance that a random hash equals one exact real number: 0. The chance it lands in [0.3, 0.4) is 0.1.",r:{q:"A point is uniform on [0,1). P(it equals exactly 0.7) is…",o:["0","1/2","Undefined"],a:0},l:["Continuous uniform distribution","https://en.wikipedia.org/wiki/Continuous_uniform_distribution"]},
+ geo:{n:"Geometric probability (length, area, volume)",st:[["P(A) = m(A) / m(Ω): the probability is the share of the region that belongs to the event.",6],["Meeting problem: the pair of arrival times (x, y) is a point in the unit square, and they meet when |x − y| ≤ 1/4.",9],["The “do not meet” region is two triangles with legs 3/4, so P = 1 − (3/4)² = 7/16.",10]],alt:"The streetlight on slide 7 is the same idea in 1D (length ratio). The meeting problem is the 2D version (area ratio).",r:{q:"A point is uniform in the unit square. P(x + y < 0.5) is…",o:["0.25","0.125","0.5"],a:1},l:["Geometric probability","https://en.wikipedia.org/wiki/Geometric_probability"]},
+ sigma:{n:"σ-algebra of events",st:[["An algebra contains Ω and is closed under complements and finite unions.",27],["A σ-algebra also stays closed under countable unions.",34],["The Borel σ-algebra is generated by intervals [a,b), and then single points are events too: {a} = ∩ [a, a+1/i).",37],["Think of it as the list of questions you are allowed to ask: “not” and infinite “or” never leave the list.",null]],alt:"Without countable unions, an infinite sequence of intervals shrinking to a point would not give an event.",r:{q:"Why do we need countable, not only finite, unions?",o:["So limits like {a} = ∩ [a, a+1/i) are events","So that every set is an event","To avoid using complements"],a:0},l:["σ-algebra","https://en.wikipedia.org/wiki/%CE%A3-algebra"]},
+ ax:{n:"Axioms of probability",st:[["P assigns each event a number in [0,1] with three rules: P1 P(A) ≥ 0, P2 P(Ω) = 1, P3 σ-additivity.",48],["A probability space is the triple (Ω, F, P): outcomes, events, measure.",51],["Everything else follows. Example: Ω = A ∪ Aᶜ, so 1 = P(A) + P(Aᶜ), hence P(Aᶜ) = 1 − P(A).",53]],alt:"It is like a budget: the total is 1, no part is negative, and separate pieces simply add.",r:{q:"A, B are disjoint, P(A) = 0.2, P(B) = 0.3. P(A ∪ B) is…",o:["0.06","0.5","0.1"],a:1},l:["Probability axioms","https://en.wikipedia.org/wiki/Probability_axioms"]},
+ test:{n:"Randomized testing and repeated tests",st:[["The bug region x + y < 0.1 is a triangle of area 0.005, so one random test finds it with p = 0.005.",23],["N independent tests all miss the bug with probability (1 − p)^N.",24],["So P(found at least once) = 1 − (1 − p)^N. With N = 1000 this is about 0.993: even a rare bug is found.",24]],alt:"Same as flipping a coin: the chance of at least one head in 10 flips is 1 − (1/2)^10.",r:{q:"p = 0.01 and N = 100. P(bug not found) ≈",o:["0.63","0.37","0.01"],a:1},l:["Monte Carlo method","https://en.wikipedia.org/wiki/Monte_Carlo_method"]}};
+var QA=[
+ {k:["single point","exactly","why 0","zero","individual"],t:"In [0,1) there are uncountably many points, so every single point must get probability 0. Probability lives on intervals: P([a,b)) = b − a. Zero is not “impossible”.",s:[4,5]},
+ {k:["meeting","7/16","meet"],t:"The two arrival times form a point in the unit square. They meet if |x − y| ≤ 1/4. The failure region is two triangles with legs 3/4, so P = 1 − 9/16 = 7/16.",s:[9,10]},
+ {k:["buffon","needle","pi "],t:"Buffon’s needle: the throw is a random point in [0,π] × [0,a], the needle crosses a line when x ≤ l·sin φ. Counting crossings m out of n throws gives π ≈ 2ln/(am).",s:[11,17]},
+ {k:["bertrand","chord","paradox"],t:"“A random chord” is ambiguous. Different ways of choosing it give different probability models and different answers, so the model must be stated first.",s:[20]},
+ {k:["borel"],t:"The Borel σ-algebra on R is the smallest σ-algebra containing all intervals [a,b). Single points are Borel because {a} = ∩ [a, a+1/i).",s:[37]},
+ {k:["sigma","σ","algebra"],t:"An algebra contains Ω and is closed under complements and finite unions. A σ-algebra is closed under countable unions as well. Its sets are the events.",s:[27,34]},
+ {k:["axiom","additiv","p3","space"],t:"P1: P(A) ≥ 0. P2: P(Ω) = 1. P3: for pairwise disjoint events, P of the union is the sum. A probability space is (Ω, F, P).",s:[48,51]},
+ {k:["complement"],t:"P(Aᶜ) = 1 − P(A): Ω = A ∪ Aᶜ are disjoint, and P(Ω) = 1.",s:[53]},
+ {k:["union","inclusion"],t:"P(A ∪ B) = P(A) + P(B) − P(A ∩ B). Adding both counts the overlap twice, so we subtract it once.",s:[58]},
+ {k:["monte carlo","bug","test"],t:"Randomized testing: if one random test finds a bug with probability p, then N independent tests find it with probability 1 − (1 − p)^N. Monte Carlo methods estimate a fixed number by random trials.",s:[17,24]}];
+
+var S,$=function(s){return document.querySelector(s)};
+function reset(){S={tab:"home",scr:null,qi:0,ans:[],st:{},cur:0,alt:false,closed:{},wrong:false,chat:[{r:"t",t:"Hi! Ask me about Lecture 2. I answer from your slides and show the slide number. If the slides do not cover it, I say so."}],modal:0,pre:""};}
+reset();
+function gaps(){var g=[];qs.forEach(function(q,i){if(S.ans[i]!==q.a&&g.indexOf(q.c)<0)g.push(q.c);});return g;}
+function conf(){return gaps().filter(function(c){return S.st[c]==="confirmed";});}
+function sl(n){return n?'<button class="chip" data-a="slide" data-v="'+n+'">slide '+n+'</button>':'<span class="tag">not from your slides</span>';}
+function lnk(l){return '<a href="'+l[1]+'" target="_blank" rel="noopener">'+l[0]+'</a> <span class="tag">outside your slides</span>';}
+function G(t,v){return ' data-a="'+t+'" data-v="'+v+'"';}
+function nav(){var T=[["home","Cabinet"],["course","Course"],["chat","Chat"]];return '<nav><span class="brand">AI Learning Debugger</span>'+T.map(function(t){return '<button class="'+((S.tab===t[0]||(S.tab==="flow"&&t[0]==="course"))?"on":"")+'"'+G("tab",t[0])+'>'+t[1]+'</button>';}).join('')+'</nav>';}
+function sheet(){var g=gaps(),c=conf(),rj=g.filter(function(x){return S.st[x]==="rejected";}).length,cl=c.filter(function(x){return S.closed[x];}).length;return {g:g.length,c:c.length,rj:rj,cl:cl};}
+
+var V={
+ home:function(){var k=sheet(),g=gaps();
+  return '<h1>Welcome back</h1><p class="mut">Your courses. Each course is a separate project with its own slides, gaps and chat.</p><div class="grid"><div class="card"><h3>'+COURSE.name+'</h3><p class="mut">'+COURSE.uni+'<br>'+COURSE.slides+' slides · '+COURSE.topics.length+' topics</p><button class="pri"'+G("tab","course")+'>Open course</button></div><div class="card"><h3>Add a course</h3><p class="mut">Upload slides of another subject, a new project with its own gap map.</p><button disabled>Later</button></div><div class="card"><h3>Study together</h3><p class="mut">Invite a classmate to a course and compare gaps.</p><button disabled>Later</button></div></div>'
+  +'<h2>My gaps</h2>'+(g.length?'<div class="card">'+g.map(function(c){var s=S.st[c];return '<div>'+CS[c].n+' <span class="tag '+(S.closed[c]?'ok':s==="confirmed"?'bug':'')+'">'+(S.closed[c]?'closed':s==="confirmed"?'open':s==="rejected"?'rejected':'unconfirmed')+'</span></div>';}).join('')+'</div>':'<p class="mut">No gaps yet. Take the diagnostic in the course.</p>')
+  +'<h2>Session sheet</h2><div class="card">Flagged <b>'+k.g+'</b> · confirmed <b>'+k.c+'</b> · rejected <b>'+k.rj+'</b> · closed after recheck <b>'+k.cl+'</b><br><span class="mut">Gap accuracy: '+(k.g?Math.round(k.c/k.g*100)+'%':'–')+' (Card #1)</span></div><button'+G("new",1)+'>New session</button><button'+G("theme",1)+'>Toggle theme</button>';},
+ course:function(){return '<h1>'+COURSE.name+'</h1><p class="mut">'+COURSE.uni+' · '+COURSE.slides+' slides loaded</p><div class="note">Prototype: slides and answers are prepared by the team from this lecture.</div><button class="pri"'+G("flow",1)+'>Take the diagnostic</button><button'+G("tab","chat")+'>Ask in chat</button><h2>Topics in this lecture</h2><div class="card">'+COURSE.topics.map(function(t){return '<div class="row" style="justify-content:space-between;padding:4px 0"><span>'+t[0]+' <span class="mut">slides '+t[1]+'</span></span><button'+G("ask",t[0])+'>Ask</button></div>';}).join('')+'</div><h2>Further reading</h2><div class="card">'+Object.keys(CS).map(function(c){return '<div>'+lnk(CS[c].l)+'</div>';}).join('')+'<div>'+lnk(["Buffon’s needle","https://en.wikipedia.org/wiki/Buffon%27s_needle_problem"])+'</div></div>';},
+ chat:function(){var o=[4,6,10,17,20,34,37,48,58].map(function(n){return '<option>'+n+'</option>';}).join('');
+  return '<h2>Chat about your slides</h2>'+S.chat.map(function(m){return '<div class="msg '+m.r+'">'+m.t+(m.s?m.s.map(sl).join(''):'')+(m.l?'<div>'+lnk(m.l)+'</div>':'')+'</div>';}).join('')
+  +'<div class="card"><b>Not sure how to ask?</b><div class="row"><span>On slide</span><select id="bs">'+o+'</select><span>I don’t understand</span><select id="bt"><option>a term</option><option>a step</option><option>why it works</option><option>how to use it</option></select><button'+G("build",1)+'>Build my question</button></div></div><div class="row"><input id="q" placeholder="Type your question…" value="'+S.pre+'"><button class="pri"'+G("send",1)+'>Send</button></div><p class="mut">Try: “why is the probability of a point 0?”, “Buffon needle”, “what is a σ-algebra?”</p>';},
+ diag:function(){var q=qs[S.qi],n=qs.length;return '<p class="mut">Question '+(S.qi+1)+' of '+n+'</p><div class="prog"><i style="width:'+(S.qi/n*100)+'%"></i></div><h2>'+q.q+'</h2>'+q.o.map(function(o,i){return '<button class="opt"'+G("ans",i)+'>'+o+'</button>';}).join('')+'<button class="opt"'+G("ans",-1)+'>I don’t know</button>';},
+ gaps:function(){var g=gaps();if(!g.length)return '<h2>No gaps found</h2><div class="good">All answers correct, so we list nothing.</div><button class="pri"'+G("scr","done")+'>Finish</button>';
+  var h='<h2>'+g.length+' possible gap'+(g.length>1?'s':'')+'</h2><p class="mut">Tell us if each one is really yours.</p>';
+  g.forEach(function(c){var d=CS[c],q=qs.filter(function(x){return x.c===c;})[0],s=S.st[c];h+='<div class="card gap '+(s||"")+'"><b>'+d.n+'</b><p class="mut">From question: “'+q.q+'”</p>'+(s?'<b>'+(s==="confirmed"?"Saved as your gap":"Removed")+'</b>':'<button'+G("gap",c+":confirmed")+'>This is my gap</button><button'+G("gap",c+":rejected")+'>Not my gap</button>')+'</div>';});
+  return h+'<button class="pri"'+G("scr",conf().length?"exp":"done")+'>'+(g.every(function(c){return S.st[c];})?'Explain my confirmed gaps':'Continue')+'</button>';},
+ exp:function(){var c=conf()[S.cur],d=CS[c];return '<p class="mut">Gap '+(S.cur+1)+' of '+conf().length+'</p><h2>'+d.n+'</h2><div class="card"><ol class="steps">'+d.st.map(function(s){return '<li>'+s[0]+sl(s[1])+'</li>';}).join('')+'</ol></div>'+(S.alt?'<div class="card"><b>Another example</b><p>'+d.alt+'</p></div>':'')+'<p>'+lnk(d.l)+'</p><button'+G("alt",1)+'>Still unclear</button><button'+G("tab","chat")+'>Ask in chat</button><button class="pri"'+G("scr","rc")+'>Got it, check me</button>';},
+ rc:function(){var r=CS[conf()[S.cur]].r;return '<p class="mut">Quick check</p><h2>'+r.q+'</h2>'+r.o.map(function(o,i){return '<button class="opt"'+G("rc",i)+'>'+o+'</button>';}).join('')+(S.wrong?'<div class="err">Not yet. The gap stays open.</div><button class="pri"'+G("scr","exp")+'>Read the explanation again</button>':'')+'<br><button'+G("skip",1)+'>Skip the check</button>';},
+ done:function(){var c=conf(),n=c.filter(function(x){return S.closed[x];}).length;return '<h2>Session done</h2><p>'+(c.length?n+' of '+c.length+' confirmed gaps closed.':'No confirmed gaps to work on.')+'</p><button class="pri"'+G("tab","home")+'>Back to cabinet</button><button'+G("flow",1)+'>Another round</button>';}
+};
+function render(){var b=S.tab==="home"?V.home():S.tab==="course"?V.course():S.tab==="chat"?V.chat():V[S.scr]();
+ var m=S.modal?'<div id="mod"><div class="card"><b>Lecture 2, slide '+S.modal+'</b><p>'+(SL[S.modal]||"Slide "+S.modal)+'</p><button class="pri"'+G("close",1)+'>Close</button></div></div>':'';
+ $("#app").innerHTML=nav()+b+m;if(S.tab==="chat"){window.scrollTo(0,document.body.scrollHeight);}}
+function go(t,s){S.tab=t;if(s)S.scr=s;S.pre="";render();if(t!=="chat")window.scrollTo(0,0);}
+function answer(x){var l=x.toLowerCase()+" ",h=null;QA.forEach(function(e){if(!h&&e.k.some(function(k){return l.indexOf(k)>=0;}))h=e;});
+ S.chat.push({r:"u",t:x.replace(/</g,"&lt;")});S.chat.push(h?{r:"t",t:h.t,s:h.s}:{r:"t",t:"I can’t find this in your slides, so I will not guess. Try naming a concept from the lecture or build a question below."});render();}
+function adv(){S.alt=false;S.wrong=false;if(S.cur<conf().length-1){S.cur++;go("flow","exp");}else go("flow","done");}
+
+document.addEventListener("click",function(e){var t=e.target.closest("[data-a]");if(!t)return;var a=t.dataset.a,v=t.dataset.v;
+ if(a==="tab")go(v);
+ else if(a==="flow"){S.qi=0;S.ans=[];S.st={};S.cur=0;S.closed={};S.alt=false;S.wrong=false;go("flow","diag");}
+ else if(a==="scr"){S.wrong=false;go("flow",v);}
+ else if(a==="ans"){S.ans[S.qi]=+v;if(S.qi<qs.length-1){S.qi++;render();}else go("flow","gaps");}
+ else if(a==="gap"){var p=v.split(":");S.st[p[0]]=p[1];render();}
+ else if(a==="alt"){S.alt=true;render();}
+ else if(a==="rc"){var c=conf()[S.cur];if(+v===CS[c].r.a){S.closed[c]=true;adv();}else{S.wrong=true;render();}}
+ else if(a==="skip")adv();
+ else if(a==="slide"){S.modal=+v;render();}
+ else if(a==="close"){S.modal=0;render();}
+ else if(a==="ask"){S.pre="Explain: "+v;go("chat");$("#q").focus();}
+ else if(a==="build"){$("#q").value="On slide "+$("#bs").value+", I don’t understand "+$("#bt").value+": ";$("#q").focus();}
+ else if(a==="send"){var x=$("#q").value.trim();if(x){S.pre="";answer(x);}}
+ else if(a==="new"){reset();render();}
+ else if(a==="theme"){var r=document.documentElement;r.setAttribute("data-theme",getComputedStyle(r).colorScheme==="dark"?"light":"dark");}
+});
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="q"){var x=e.target.value.trim();if(x)answer(x);}});
+render();
+</script></body></html>

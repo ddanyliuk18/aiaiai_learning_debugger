@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.vercel/
+qa-artifacts/
+*.log
+.DS_Store
+Thumbs.db

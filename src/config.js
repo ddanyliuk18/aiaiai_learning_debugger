@@ -1,0 +1,73 @@
+// Central configuration. Everything a researcher or engineer may want to change lives here.
+// Developer overrides: Settings → Developer (stored locally) or URL parameters:
+//   ?ai=live            use the live backend (/api/ai) instead of the simulated demo AI
+//   ?mockError=<op>     make the demo AI fail for one operation (e.g. generateExplanation)
+
+export const APP_VERSION = '0.1.0';
+
+export const DEFAULT_CONFIG = Object.freeze({
+  appVersion: APP_VERSION,
+  // 'mock' = simulated demo AI (default, no key needed). 'live' = server-side backend.
+  aiMode: 'mock',
+  liveEndpoint: '/api/ai',
+  liveTimeoutMs: 30000,
+  mockLatencyMs: [300, 700],
+  mockErrorOperation: null,
+
+  diagnostic: {
+    // The prototype ran 5 core questions. No approved document sets another number,
+    // so 5 is kept as the cap per topic diagnostic.
+    maxCoreQuestions: 5,
+    // At most one clarifying follow-up per core question keeps the diagnostic "short" (A2).
+    maxFollowUpsPerCore: 1,
+  },
+  explanation: {
+    // No approved length limit exists; keep explanations short (≤ 4 blocks).
+    maxBlocks: 4,
+  },
+  practice: {
+    enabled: true,
+    // A2 scope cut: "generated quizzes and exercises" (interviewees #2, #7, #8 distrust them).
+    // Practice therefore uses an authored bank. Turning this on needs team approval.
+    allowAIGenerated: false,
+  },
+  formalRecheck: {
+    maxItemsPerConcept: 2, // A3 Card #6: "1–2 questions prepared by the team"
+    requireStudentConfirmation: true,
+  },
+  gamification: {
+    // Outcome-linked cosmetic rewards stay OFF during formal MVP evaluation (bias risk).
+    outcomeLinkedRewards: false,
+  },
+  session: { idleMinutes: 30 },
+  uploads: {
+    maxPdfBytes: 20 * 1024 * 1024,
+    minTextChars: 200,
+    maxTextChars: 60000,
+  },
+  research: {
+    // Pseudonymous participant codes handed out by the team, e.g. "T5-K7Q2".
+    participantCodePattern: '^[A-Z0-9]{1,6}-[A-Z0-9]{3,10}$',
+  },
+});
+
+const DEV_KEY = 'devConfig';
+
+export function loadConfig(storage, search = '') {
+  const cfg = structuredClone(DEFAULT_CONFIG);
+  const dev = storage?.get(DEV_KEY) || {};
+  if (dev.aiMode === 'live' || dev.aiMode === 'mock') cfg.aiMode = dev.aiMode;
+  if (typeof dev.mockErrorOperation === 'string' && dev.mockErrorOperation) cfg.mockErrorOperation = dev.mockErrorOperation;
+
+  const params = new URLSearchParams(search);
+  const ai = params.get('ai');
+  if (ai === 'live' || ai === 'mock') cfg.aiMode = ai;
+  const mockError = params.get('mockError');
+  if (mockError && /^[a-zA-Z]{3,40}$/.test(mockError)) cfg.mockErrorOperation = mockError;
+  return cfg;
+}
+
+export function saveDevConfig(storage, patch) {
+  const dev = storage.get(DEV_KEY) || {};
+  storage.set(DEV_KEY, { ...dev, ...patch });
+}

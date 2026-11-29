@@ -1,0 +1,6 @@
+tests/
+scripts/
+qa-artifacts/
+docs/
+*.md
+!README.md
