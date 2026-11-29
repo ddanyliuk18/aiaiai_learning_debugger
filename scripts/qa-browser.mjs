@@ -341,6 +341,8 @@ try {
   const { nodeId } = await send('DOM.querySelector', { nodeId: docRoot.nodeId, selector: '#pdf-input' });
   await send('DOM.setFileInputFiles', { nodeId, files: [pdfPath] });
   await waitText('no API key configured', 15000);
+  // state is saved with a short debounce: wait until the stored copy has caught up
+  await waitFor(`(() => { const st = JSON.parse(localStorage.getItem('ald:v1:state') || '{}'); return Object.values(st.materials || {}).some((x) => x.title === 'qa-lecture.pdf' && x.status !== 'processing'); })()`, 'saved material state', 5000).catch(() => {});
   const extracted = await evaluate(`(() => { const st = JSON.parse(localStorage.getItem('ald:v1:state')); const m = Object.values(st.materials).find((x) => x.title === 'qa-lecture.pdf'); return m ? { pages: (m.pages || []).length, text: (m.pages || []).map((p) => p.text).join(' | '), status: m.status } : null; })()`);
   check('PDF text extracted page by page in the browser', extracted && extracted.pages === 2 && /Conditional probability/.test(extracted.text) && /independent/.test(extracted.text), JSON.stringify(extracted));
   check('analysis failure is shown honestly, nothing simulated', extracted?.status === 'error' && !(await has('Analyzed by AI')));
