@@ -40,6 +40,7 @@ export function buildParticipantExport({ participant, events, state, appVersion,
   return {
     kind: 'ald-participant-export',
     exportVersion: 1,
+    synthetic: participant.kind === 'synthetic', // automated evaluation student: never research data
     exportedAt: now,
     appVersion,
     participant: { participantId: participant.participantId, kind: participant.kind, channel: participant.channel },

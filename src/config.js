@@ -4,6 +4,9 @@
 //   ?ai=live            use the live backend (/api/ai) instead of the simulated demo AI
 //                       (remembered in this browser; ?ai=mock switches back)
 //   ?mockError=<op>     make the demo AI fail for one operation (e.g. generateExplanation)
+//   ?synthetic=1        synthetic evaluation run (automated test students, see docs/SYNTHETIC_EVALUATION.md):
+//                       every session is marked synthetic and excluded from all research metrics
+//                       (remembered in this browser; ?synthetic=0 switches it off)
 
 import { PARTICIPANT_CODE_PATTERN } from './domain/participantCode.js';
 
@@ -26,6 +29,8 @@ export const DEFAULT_CONFIG = Object.freeze({
     explainChars: 9000,
     chatChars: 8000,
   },
+  // Synthetic evaluation run: participants become kind 'synthetic' (never counted as research data).
+  synthetic: false,
   mockLatencyMs: [300, 700],
   mockErrorOperation: null,
 
@@ -74,12 +79,18 @@ export function loadConfig(storage, search = '') {
   const dev = storage?.get(DEV_KEY) || {};
   if (dev.aiMode === 'live' || dev.aiMode === 'mock') cfg.aiMode = dev.aiMode;
   if (typeof dev.mockErrorOperation === 'string' && dev.mockErrorOperation) cfg.mockErrorOperation = dev.mockErrorOperation;
+  if (dev.synthetic === true) cfg.synthetic = true;
 
   const params = new URLSearchParams(search);
   const ai = params.get('ai');
   if (ai === 'live' || ai === 'mock') {
     cfg.aiMode = ai;
     if (storage && dev.aiMode !== ai) storage.set(DEV_KEY, { ...dev, aiMode: ai }); // remember the choice
+  }
+  const synthetic = params.get('synthetic');
+  if (synthetic === '1' || synthetic === '0') {
+    cfg.synthetic = synthetic === '1';
+    if (storage) saveDevConfig(storage, { synthetic: cfg.synthetic });
   }
   const mockError = params.get('mockError');
   if (mockError && /^[a-zA-Z]{3,40}$/.test(mockError)) cfg.mockErrorOperation = mockError;

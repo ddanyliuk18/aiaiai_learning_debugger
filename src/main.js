@@ -64,7 +64,7 @@ function touch() {
 // ----- AI -----
 // Live mode never falls back to the demo provider. Practice still comes from the authored bank.
 const provider = config.aiMode === 'live'
-  ? createRemoteProvider({ config, getParticipantCode: () => participant?.code || '', local: createPracticeBank({ config, content }) })
+  ? createRemoteProvider({ config, getParticipantCode: () => participant?.code || '', getParticipantKind: () => participant?.kind || null, local: createPracticeBank({ config, content }) })
   : createMockProvider({ config });
 // pdf.js is loaded only when a PDF is actually added in live mode.
 const extractPdf = (file, opts) => import('./materials/pdfText.js').then((m) => m.extractPdfPages(file, opts));

@@ -56,7 +56,7 @@ reversible: each is a single function in `metrics.js` or `topics.js`.
 ## Event catalog
 
 Defined in `src/analytics/events.js`. Every event has `eventId`, `ts`, `participantId`,
-`participantKind` (`study` = formal research session, `team` = internal team testing, `demo` = no code), `sessionId`, `aiMode`, `appVersion`, stable ids
+`participantKind` (`study` = formal research session, `team` = internal team testing, `synthetic` = automated evaluation student, `demo` = no code), `sessionId`, `aiMode`, `appVersion`, stable ids
 (`projectId`, `topicId`, `gapId`, `explanationId`, `answerId`, `attemptId`, `questionId`,
 `diagnosticId`) and sanitized `props` (no free text).
 
@@ -82,6 +82,9 @@ exports, and onboarding tells participants this.
    corrected in Settings → Participation (events already recorded keep the type they had).
    Codes are normalized (case, dashes, spaces, Cyrillic look-alike letters), so `t5–k7q2` and
    `T5-K7Q2` are the same participant.
+   **Synthetic evaluation students** (`participantKind = synthetic`, see
+   [SYNTHETIC_EVALUATION.md](SYNTHETIC_EVALUATION.md)) are excluded from every card **always**,
+   even with demo and internal-testing activity included, and are never reported as participants.
 2. Testers use the deployed link. Data stays in their browser.
 3. After the session (and after the 7-day follow-up), testers use **Settings → Download my data** and send the JSON file to the team.
 4. A researcher opens **Research view → Data & export → Import participant exports** (merging is deduplicated) and **Import team sheet (CSV)** for channel, access date, invites and paid-pilot intent (template provided).

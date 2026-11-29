@@ -1,7 +1,8 @@
 // Centralized analytics. Every product event goes through track().
 // - Stable pseudonymous ids (participant, session, project, topic, gap, explanation, answer, attempt).
 // - Activity is separated by participantKind: 'study' (formal research session), 'team' (internal
-//   team testing) and 'demo' (no code). Only 'study' counts toward the A3 metrics.
+//   team testing), 'synthetic' (automated evaluation students) and 'demo' (no code). Only 'study'
+//   counts toward the A3 metrics; 'synthetic' is excluded everywhere, even when demo data is included.
 // - Idempotency via dedupeKey prevents double counting (double clicks, re-renders, re-imports).
 // - Privacy: free text (chat, reasoning, material content) is never recorded in events.
 
@@ -115,9 +116,12 @@ export function loadParticipant(storage) {
   return storage.get('participant');
 }
 
-export const SESSION_KINDS = ['study', 'team'];
+export const SESSION_KINDS = ['study', 'team', 'synthetic'];
 
-/** `kind` applies only with a code: 'study' = formal research session, 'team' = internal testing. */
+/**
+ * `kind` applies only with a code: 'study' = formal research session, 'team' = internal testing,
+ * 'synthetic' = automated evaluation student (only offered when the synthetic flag is on).
+ */
 export function createParticipant(storage, { code = null, kind = 'study', channel = null, now }) {
   const p = {
     participantId: code ? code : uid('demo'),

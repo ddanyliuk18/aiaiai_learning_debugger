@@ -1,102 +1,36 @@
 // End-to-end browser QA without dependencies: starts the local server, launches headless
 // Chrome/Edge via the DevTools protocol, walks the full student journey by clicking the real UI,
 // and reports console errors, CSP violations and failed checks. Screenshots → qa-artifacts/.
+// Browser plumbing is shared with the synthetic evaluation: scripts/lib/browser.mjs.
 //
 //   npm run qa            (CHROME=/path/to/chrome to override the browser)
 
-import { spawn } from 'node:child_process';
-import { mkdir, writeFile, rm } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { tmpdir } from 'node:os';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { ROOT as root, UI_HELPERS as HELPERS, findBrowser, startServer, launchBrowser, makePdf, sleep } from './lib/browser.mjs';
 
-const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const out = join(root, 'qa-artifacts');
 const PORT = 5199; const DPORT = 9339;
 const BASE = `http://localhost:${PORT}/`;
-const CANDIDATES = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
-const browserPath = CANDIDATES.find((p) => existsSync(p));
-if (!browserPath) { console.error('No Chrome/Edge found. Set CHROME=/path/to/browser.'); process.exit(2); }
+if (!findBrowser()) { console.error('No Chrome/Edge found. Set CHROME=/path/to/browser.'); process.exit(2); }
 
 await mkdir(out, { recursive: true });
 // Live mode is exercised WITHOUT an OpenAI key: the server is enabled but must answer honestly
 // with "not configured". No request ever leaves this machine. .env.local is ignored on purpose.
-const server = spawn(process.execPath, [join(root, 'scripts/serve.mjs')], {
-  env: { ...process.env, PORT: String(PORT), ALD_NO_ENV_FILE: '1', AI_ENABLED: 'true', OPENAI_API_KEY: '', PARTICIPANT_CODES: 'T5-QA01', QUOTA_STORE: 'memory' },
-  stdio: 'ignore',
-});
-const profile = join(tmpdir(), `ald-qa-${Date.now()}`);
-const chrome = spawn(browserPath, [`--remote-debugging-port=${DPORT}`, '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${profile}`, '--window-size=1280,900', 'about:blank'], { stdio: 'ignore' });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const server = await startServer({ port: PORT, env: { ALD_NO_ENV_FILE: '1', AI_ENABLED: 'true', OPENAI_API_KEY: '', PARTICIPANT_CODES: 'T5-QA01', QUOTA_STORE: 'memory' } });
+const page = await launchBrowser({ debugPort: DPORT });
+const { send, evaluate, waitFor, click, type, has, waitText, waitHash } = page;
 
 const problems = [];
 const checks = [];
-let ws; let seq = 0; const pending = new Map();
 
-async function connect() {
-  for (let i = 0; i < 50; i++) {
-    try {
-      const list = await (await fetch(`http://127.0.0.1:${DPORT}/json/list`)).json();
-      const page = list.find((t) => t.type === 'page');
-      if (page) return page.webSocketDebuggerUrl;
-    } catch { /* not up yet */ }
-    await sleep(200);
-  }
-  throw new Error('Browser did not start');
-}
-function send(method, params = {}) {
-  const id = ++seq;
-  ws.send(JSON.stringify({ id, method, params }));
-  return new Promise((res, rej) => pending.set(id, { res, rej }));
-}
-async function evaluate(expr) {
-  const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
-  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
-  return r.result.value;
-}
-async function waitFor(expr, label, timeout = 8000) {
-  const t0 = Date.now();
-  while (Date.now() - t0 < timeout) {
-    try { if (await evaluate(expr)) return true; } catch { /* retry */ }
-    await sleep(100);
-  }
-  throw new Error(`Timed out waiting for: ${label}`);
-}
-async function shot(name) {
-  const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-  await writeFile(join(out, `${name}.png`), Buffer.from(data, 'base64'));
-}
-async function fullShot(name) {
-  const metrics = await send('Page.getLayoutMetrics');
-  const h = Math.min(4000, Math.ceil(metrics.cssContentSize.height));
-  const w = Math.ceil(metrics.cssLayoutViewport.clientWidth);
-  const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: h, scale: 1 } });
-  await writeFile(join(out, `${name}.png`), Buffer.from(data, 'base64'));
-}
-const HELPERS = `window.__qa = {
-  vis(e){ const r=e.getBoundingClientRect(); return r.width>0 && r.height>0; },
-  find(text, sel){ sel = sel || 'button, a, label, summary'; const norm=(s)=>s.replace(/\\s+/g,' ').trim();
-    return [...document.querySelectorAll(sel)].filter(e=>__qa.vis(e) && !e.disabled).find(e=>norm(e.textContent).includes(text)); },
-  click(text, sel){ const e=__qa.find(text, sel); if(!e) throw new Error('No clickable: '+text); e.click(); return true; },
-  type(sel, value){ const e=document.querySelector(sel); if(!e) throw new Error('No input '+sel); e.value=value; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return true; },
-  text(){ return document.querySelector('main')?.innerText || ''; },
-  has(t){ return __qa.text().includes(t); },
-};`;
-async function click(text, sel) { await evaluate(HELPERS + `__qa.click(${JSON.stringify(text)}, ${JSON.stringify(sel || '')})`); await sleep(120); }
-async function type(sel, value) { await evaluate(HELPERS + `__qa.type(${JSON.stringify(sel)}, ${JSON.stringify(value)})`); }
-async function has(t) { return evaluate(HELPERS + `__qa.has(${JSON.stringify(t)})`); }
-async function waitText(t, timeout) { return waitFor(HELPERS + `__qa.has(${JSON.stringify(t)})`, `text "${t}"`, timeout); }
-async function waitHash(re) { return waitFor(`/${re}/.test(location.hash)`, `hash ${re}`); }
+async function shot(name) { await page.shot(join(out, `${name}.png`)); }
+async function fullShot(name) { await page.fullShot(join(out, `${name}.png`)); }
 function check(name, ok, detail = '') { checks.push({ name, ok: !!ok, detail }); if (!ok) problems.push(`CHECK FAILED: ${name} ${detail}`); }
 async function answer(optionText) { await click(optionText, 'label.option'); await click('Submit answer'); await sleep(200); }
 
 try {
-  ws = new WebSocket(await connect());
-  await new Promise((r) => ws.addEventListener('open', r, { once: true }));
-  ws.addEventListener('message', (m) => {
-    const msg = JSON.parse(m.data);
-    if (msg.id && pending.has(msg.id)) { const p = pending.get(msg.id); pending.delete(msg.id); msg.error ? p.rej(new Error(msg.error.message)) : p.res(msg.result); return; }
+  page.on((msg) => {
     if (msg.method === 'Runtime.exceptionThrown') problems.push('EXCEPTION: ' + (msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text));
     const expected = (t) => /Simulated failure|Participant code not accepted|status of (401|501)/.test(t); // deliberately injected in the error-state steps
     if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'assert'].includes(msg.params.type) && !expected(msg.params.args.map((a) => a.value ?? a.description).join(' '))) problems.push('CONSOLE: ' + msg.params.args.map((a) => a.value ?? a.description).join(' '));
@@ -300,6 +234,7 @@ try {
   await click('Save code');
   await waitFor(`document.getElementById('set-current-kind')?.textContent.includes('Internal team testing')`, 'session type saved');
   check('header marks internal team testing', await evaluate(`document.querySelector('#mode-pill .session-tag')?.textContent === 'Internal testing'`));
+  check('ARIA attributes render correctly (no "aria--" names)', await evaluate(`![...document.querySelectorAll('*')].some((e) => [...e.attributes].some((a) => a.name.startsWith('aria--'))) && !!document.querySelector('[aria-current], [aria-label]')`));
   check('header renders no stray text', await evaluate(`!/\\b(null|undefined)\\b/.test(document.querySelector('header').innerText)`));
   await fullShot('26-settings-participation');
 
@@ -424,33 +359,8 @@ try {
   problems.push('FLOW ERROR: ' + err.message);
   try { await shot('zz-failure'); } catch { /* ignore */ }
 } finally {
-  try { ws?.close(); } catch { /* ignore */ }
-  chrome.kill(); server.kill();
-  await sleep(300);
-  await rm(profile, { recursive: true, force: true }).catch(() => {});
-}
-
-/** Minimal valid PDF (Helvetica text, one page per entry) for the extraction check. */
-function makePdf(pagesText) {
-  const objs = [];
-  const add = (body) => { objs.push(body); return objs.length; };
-  const catalog = add(null); const pagesObj = add(null); const font = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
-  const kids = [];
-  for (const lines of pagesText) {
-    const esc = (t) => t.replace(/[\\()]/g, (c) => '\\' + c);
-    const stream = `BT /F1 18 Tf 72 720 Td ${lines.map((l, i) => `${i ? '0 -28 Td ' : ''}(${esc(l)}) Tj`).join(' ')} ET`;
-    const content = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
-    kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${content} 0 R >>`));
-  }
-  objs[catalog - 1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
-  objs[pagesObj - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] /Count ${kids.length} >>`;
-  let pdf = '%PDF-1.4\n';
-  const offsets = [];
-  objs.forEach((body, i) => { offsets.push(pdf.length); pdf += `${i + 1} 0 obj\n${body}\nendobj\n`; });
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
-  pdf += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
-  return Buffer.from(pdf, 'latin1');
+  await page.close();
+  server.stop();
 }
 
 for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.detail ? ' — ' + c.detail : ''}`);

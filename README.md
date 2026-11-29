@@ -30,8 +30,9 @@ Requirements: Node.js ≥ 20. Run `npm install` once (one runtime dependency: th
 
 ```bash
 npm start          # http://localhost:5173  (static server + /api functions, reads .env.local)
-npm test           # 63 unit/integration tests (node:test), incl. live mode with a fake OpenAI client
-npm run qa         # headless-browser journey: 35 checks + screenshots in qa-artifacts/
+npm test           # 79 unit/integration tests (node:test), incl. live mode with a fake OpenAI client
+npm run qa         # headless-browser journey: 36 checks + screenshots in qa-artifacts/
+npm run eval       # synthetic students (5 personas, 13 scenarios) → eval-results/ (docs/SYNTHETIC_EVALUATION.md)
 ```
 
 To try live AI locally: copy `.env.example` to `.env.local`, fill in `OPENAI_API_KEY`, set

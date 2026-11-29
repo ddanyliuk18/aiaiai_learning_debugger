@@ -10,12 +10,17 @@ import { describeAIError } from '../ai/service.js';
 export const SESSION_LABEL = {
   team: 'Internal team testing',
   study: 'Formal research session',
+  synthetic: 'Synthetic evaluation (automated)',
   demo: 'Exploring (demo data)',
 };
+
+/** Session types offered: a synthetic evaluation run (`?synthetic=1`) offers only 'synthetic'. */
+export const offeredKinds = (ctx) => (ctx.config.synthetic ? ['synthetic'] : ['team', 'study']);
 
 const SESSION_HINT = {
   team: 'You’re on the course team, trying the app. Your activity is kept apart and never counts toward the research metrics.',
   study: 'You’re a study participant. Your learning activity counts toward the team’s research (no chat text, no material content).',
+  synthetic: 'An automated test student run by the team’s evaluation tool. Marked synthetic everywhere and never counted as research data.',
 };
 
 const ERRORS = {
@@ -26,6 +31,8 @@ const ERRORS = {
 
 /** ui: { code, kind, error, notice, checking } */
 export function participantFields(ctx, ui, { idPrefix = 'pcode', optional = true } = {}) {
+  const kinds = offeredKinds(ctx);
+  if (kinds.length === 1) ui.kind = kinds[0];
   const preview = h('p', { class: 'muted small', id: `${idPrefix}-read`, 'aria-live': 'polite' });
   const showPreview = (raw) => {
     const { code } = checkParticipantCode(raw);
@@ -43,7 +50,7 @@ export function participantFields(ctx, ui, { idPrefix = 'pcode', optional = true
     preview,
     h('fieldset', { class: 'choices session-kind' },
       h('legend', null, 'With a code, this is…'),
-      h('div', { class: 'kind-options' }, ['team', 'study'].map((k) => h('label', { class: ['kind-option', ui.kind === k && 'is-checked'] },
+      h('div', { class: 'kind-options' }, kinds.map((k) => h('label', { class: ['kind-option', ui.kind === k && 'is-checked'] },
         h('input', { type: 'radio', name: `${idPrefix}-kind`, value: k, checked: ui.kind === k, on: { change: () => { ui.kind = k; ui.error = null; ctx.rerender(); } } }),
         h('span', null, h('strong', null, SESSION_LABEL[k]), h('span', { class: 'muted small' }, SESSION_HINT[k])))))),
     ui.error ? h('p', { class: 'field-error', id: `${idPrefix}-err`, role: 'alert' }, ui.error) : null,
@@ -60,7 +67,9 @@ export async function confirmParticipantCode(ctx, ui) {
   ui.error = null;
   ui.notice = null;
   if (!checked.ok) { ui.error = ERRORS[checked.reason]; return null; }
-  if (!['team', 'study'].includes(ui.kind)) { ui.error = 'Choose whether this is internal team testing or a formal research session.'; return null; }
+  const kinds = offeredKinds(ctx);
+  if (kinds.length === 1) ui.kind = kinds[0];
+  if (!kinds.includes(ui.kind)) { ui.error = 'Choose whether this is internal team testing or a formal research session.'; return null; }
   ui.code = checked.code;
   let warn = false;
   if (ctx.ai.checkAccess) {

@@ -15,7 +15,9 @@ export function researchScreen(ctx) {
   const ui = ctx.ui.research || (ctx.ui.research = { includeDemo: false, week: null, tab: 'metrics', importMsg: null, bankMsg: null });
   const manual = storage.get('manualResearch') || { participants: {} };
   const events = analytics.all();
-  const scoped = events.filter((e) => ui.includeDemo || e.participantKind === 'study');
+  // Synthetic evaluation students never count, not even with demo activity included.
+  ui.syntheticCount = events.filter((e) => e.participantKind === 'synthetic').length;
+  const scoped = events.filter((e) => e.participantKind !== 'synthetic' && (ui.includeDemo || e.participantKind === 'study'));
   const weeks = weeksInData(scoped);
   if (!ui.week && weeks.length) ui.week = weeks[0].key;
   const week = weeks.find((w) => w.key === ui.week) || null;
@@ -71,10 +73,12 @@ export function researchScreen(ctx) {
 }
 
 function metricsTab(m, ui) {
+  const synthNote = ui.syntheticCount ? h('p', { class: 'muted small', id: 'synthetic-excluded' }, `${ui.syntheticCount} event(s) from synthetic evaluation students are excluded from every metric.`) : null;
   if (!m.scope.participantCount) {
-    return emptyState({ title: 'No study data yet', body: ui.includeDemo ? 'No activity recorded at all.' : 'No study participants have activity in this browser. Load participant exports in “Data & export”, or include demo and internal-testing activity to check the calculations.', iconName: 'chart' });
+    return h('div', null, synthNote, emptyState({ title: 'No study data yet', body: ui.includeDemo ? 'No activity recorded at all.' : 'No study participants have activity in this browser. Load participant exports in “Data & export”, or include demo and internal-testing activity to check the calculations.', iconName: 'chart' }));
   }
   return h('div', null,
+    synthNote,
     h('p', { class: 'muted small' }, `${m.scope.participantCount} participant(s) in scope${m.scope.includeDemo ? ', including demo and internal-testing activity' : ''}. Targets are goals from Team5_A3.pdf, not results. With five students, one person moves a rate by 20 points.`),
     h('div', { class: 'metric-grid' }, m.cards.map((c) => h('article', { class: ['metric', `ms-${c.status}`] },
       h('header', null, h('span', { class: 'metric-n' }, `#${c.card}`), h('h3', null, c.name)),

@@ -71,6 +71,23 @@ A4 story map was available, so the A2 MVP slice is treated as the approved relea
 | Internal testing vs formal research | `participantKind = team` vs `study`, chosen with the code, shown in the header on every page and in Settings; metrics count only `study` | `src/analytics/events.js`, `docs/RESEARCH_AND_METRICS.md` |
 | Security controls, quotas, metric definitions | Unchanged: `checkAccess` goes through the same allow-list, switches, Redis kill switch and rate limits; A3 card formulas untouched | `tests/participant-access.test.js` |
 
+## Phase 3: synthetic user testing & AI behaviour evaluation
+
+| Requirement | Implementation | Where |
+|---|---|---|
+| ≥ 5 personas with knowledge profiles, defined before running | beginner, confident, careless, skeptical, advanced; `profile` vs evaluator-only `groundTruth` | `eval/personas.js` |
+| Reproducible scenarios incl. successful and unsuccessful journeys | S01–S13 covering every listed case | `eval/scenarios.js` |
+| Browser-based, real UI, isolated contexts, sequential | Fresh Chrome profile per student; clicks and typing via CDP; state only read | `eval/steps.mjs`, `scripts/lib/browser.mjs` (shared with QA) |
+| Deterministic + optional LLM-driven students | Scripted answers + persona policy; `--agent` (opt-in, paid) | `eval/student.mjs`, `eval/llm.mjs` |
+| Independent evaluation, explicit rubric, not only LLM opinion | 13 dimensions; deterministic checks with severity; qualitative dimensions → human review or `--judge` | `eval/rubric.mjs` |
+| Cost controls | mock / fake-live by default; live needs `EVAL_ALLOW_LIVE=yes`, a target, a synthetic code; request/token/turn caps enforced in the browser; production URL refused; sequential; server quotas unchanged; `QUOTA_PREFIX` for preview | `eval/budget.mjs`, `eval/run.mjs`, `api/_lib/quota.js` |
+| Research integrity | `?synthetic=1` → `participantKind = synthetic`, excluded from all 14 cards always; export flag; log tag; leak check; code redaction | `src/config.js`, `src/analytics/*`, `docs/SYNTHETIC_EVALUATION.md` |
+| Report (Markdown + JSON) | Scenario, persona, expected vs observed, gaps TP/FP/FN, excerpts, screenshots, severity, suggestions, requests/tokens, environment, model, prompt version, commit | `eval/report.mjs` |
+
+Found and fixed by the evaluation: hyphenated ARIA props (`'aria-labelledby'`, `'aria-label'`,
+`'aria-describedby'`, `'aria-current'` …) were rendered as `aria--…` by `src/ui/h.js`, so screen
+readers lost those labels across the app. A QA check now guards against it.
+
 ## Conflicts and decisions
 
 | # | Conflict | Decision (reversible) |

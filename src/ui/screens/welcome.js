@@ -60,6 +60,7 @@ function participation(ctx, ui) {
   };
   return h('form', { class: 'card welcome-card', novalidate: true, on: { submit: (e) => { e.preventDefault(); finish(true); } } },
     h('h1', null, 'Are you taking part in the study?'),
+    ctx.config.synthetic ? h('p', { class: 'synthetic-note', role: 'note' }, h('strong', null, 'Synthetic evaluation run. '), 'This browser is used by an automated test student. Everything it does is marked synthetic and excluded from the research metrics.') : null,
     h('p', null, 'If the team gave you a participant code, enter it so your sessions can be linked across days and devices. No account, no email.'),
     ...participantFields(ctx, ui, { idPrefix: 'pcode' }),
     h('fieldset', { class: 'choices' },

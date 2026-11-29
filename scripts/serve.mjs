@@ -17,6 +17,16 @@ if (!process.env.ALD_NO_ENV_FILE) {
     console.log('Loaded .env.local');
   } catch { /* no .env.local */ }
 }
+// Synthetic evaluation, "fake-live" mode only (eval/run.mjs): /api/ai runs the REAL handler with a
+// scripted fake model instead of OpenAI. Local only: this file is never used on Vercel.
+let evalApi = null;
+if (process.env.ALD_EVAL_FAKE_MODEL === '1') {
+  if (process.env.VERCEL) throw new Error('ALD_EVAL_FAKE_MODEL is for local evaluation only.');
+  const { createHandler } = await import('../api/_lib/handler.js');
+  const { createEvalModel } = await import('../eval/fakeModel.mjs');
+  evalApi = createHandler({ modelClient: createEvalModel() });
+  console.log('Synthetic evaluation: /api/ai uses a scripted fake model. No OpenAI calls.');
+}
 const port = Number(process.env.PORT) || 5173;
 const vercel = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
 
@@ -25,7 +35,7 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.ico': 'image/x-icon', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
 };
-const BLOCKED = /^\/(\.git|\.env|node_modules|tests|scripts|docs|qa-artifacts)(\/|$)/;
+const BLOCKED = /^\/(\.git|\.env|node_modules|tests|scripts|docs|qa-artifacts|eval|eval-results)(\/|$)/;
 
 function headersFor(path) {
   const out = {};
@@ -51,6 +61,7 @@ async function runApi(req, res, path) {
     json(obj) { res.writeHead(this.statusCode, { 'Content-Type': 'application/json', ...this.headers }); res.end(JSON.stringify(obj)); },
     end(body) { res.writeHead(this.statusCode, this.headers); res.end(body); },
   };
+  if (evalApi && name === 'ai') return evalApi(req, shim);
   const mod = await import(pathToFileURL(file).href + `?t=${Date.now()}`);
   await mod.default(req, shim);
 }

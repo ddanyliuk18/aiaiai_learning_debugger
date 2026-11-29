@@ -4,3 +4,5 @@ qa-artifacts/
 docs/
 *.md
 !README.md
+eval/
+eval-results/

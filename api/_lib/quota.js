@@ -97,7 +97,17 @@ export function storeFromEnv(env, fetchImpl) {
   return null;
 }
 
-export function createQuota({ store, limits, now = () => new Date() }) {
+/**
+ * Counter namespace. QUOTA_PREFIX lets environments that share one Redis database (e.g. Vercel
+ * Preview and Production) keep separate request and token counters. The kill switch `ald:kill`
+ * is always global, so one SET stops every environment.
+ */
+export function quotaPrefix(env) {
+  const p = String(env.QUOTA_PREFIX || '').trim().toLowerCase();
+  return /^[a-z0-9-]{1,24}$/.test(p) ? `ald:${p}:` : PREFIX;
+}
+
+export function createQuota({ store, limits, now = () => new Date(), prefix = PREFIX }) {
   const unavailable = () => new ApiError(503, 'unavailable', 'Usage limits can’t be checked right now, so live AI is paused. Try again later.', { retryable: true });
 
   async function run(commands) {
@@ -108,12 +118,12 @@ export function createQuota({ store, limits, now = () => new Date() }) {
   async function reserve({ pid, estimate }) {
     const { day, minute } = stamp(now());
     const k = {
-      kill: `${PREFIX}kill`,
-      minute: `${PREFIX}rl:m:${pid}:${minute}`,
-      day: `${PREFIX}rl:d:${pid}:${day}`,
-      pTok: `${PREFIX}tok:p:${pid}:${day}`,
-      gTok: `${PREFIX}tok:g:${day}`,
-      total: `${PREFIX}tok:total`,
+      kill: `${PREFIX}kill`, // global on purpose
+      minute: `${prefix}rl:m:${pid}:${minute}`,
+      day: `${prefix}rl:d:${pid}:${day}`,
+      pTok: `${prefix}tok:p:${pid}:${day}`,
+      gTok: `${prefix}tok:g:${day}`,
+      total: `${prefix}tok:total`,
     };
     const r = await run([
       ['GET', k.kill],
@@ -143,7 +153,7 @@ export function createQuota({ store, limits, now = () => new Date() }) {
     if (actual != null) {
       const diff = actual - estimate;
       if (diff !== 0) for (const key of [keys.pTok, keys.gTok, keys.total]) cmds.push(diff > 0 ? ['INCRBY', key, diff] : ['DECRBY', key, -diff]);
-      const h = `${PREFIX}usage:${day}`;
+      const h = `${prefix}usage:${day}`;
       cmds.push(['HINCRBY', h, `${operation}:requests`, 1], ['HINCRBY', h, `${operation}:input`, usage.input], ['HINCRBY', h, `${operation}:output`, usage.output]);
       if (!ok) cmds.push(['HINCRBY', h, `${operation}:failed`, 1]);
       cmds.push(['EXPIRE', h, 60 * 60 * 24 * 90]);

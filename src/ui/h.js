@@ -13,7 +13,9 @@ function applyProps(el, props, isSvg) {
     else if (k === 'dataset') for (const [dk, dv] of Object.entries(v)) el.dataset[dk] = dv;
     else if (k === 'ref') v(el);
     else if (!isSvg && (k === 'value' || k === 'checked' || k === 'disabled' || k === 'selected')) el[k] = v;
-    else if (k.startsWith('aria') && k.length > 4 && k[4] === k[4].toUpperCase()) el.setAttribute('aria-' + k.slice(4).toLowerCase(), v === true ? 'true' : String(v));
+    // camelCase (ariaLabel) → aria-label. Hyphenated keys ('aria-label') fall through unchanged:
+    // '-' equals its own upper case, so a plain k[4] case test turned them into "aria--label".
+    else if (/^aria[A-Z]/.test(k)) el.setAttribute('aria-' + k.slice(4).toLowerCase(), v === true ? 'true' : String(v));
     else el.setAttribute(k, v === true ? '' : String(v));
   }
 }

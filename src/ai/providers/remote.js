@@ -8,7 +8,7 @@ import { PRACTICE_OPERATIONS } from './practiceBank.js';
 
 const KNOWN_CODES = ['unsupported_in_demo', 'not_configured', 'rate_limited', 'unauthorized', 'invalid_request', 'invalid_response', 'timeout', 'quota_exceeded', 'ai_disabled', 'unavailable'];
 
-export function createRemoteProvider({ config, getParticipantCode, fetchImpl = globalThis.fetch, local = null }) {
+export function createRemoteProvider({ config, getParticipantCode, getParticipantKind = () => null, fetchImpl = globalThis.fetch, local = null }) {
   async function post(operation, payload, code) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), config.liveTimeoutMs);
@@ -17,7 +17,12 @@ export function createRemoteProvider({ config, getParticipantCode, fetchImpl = g
       res = await fetchImpl(config.liveEndpoint, {
         method: 'POST',
         // HTTP headers carry ASCII only; codes are normalized to Latin letters before they get here.
-        headers: { 'Content-Type': 'application/json', 'X-Participant-Code': /^[ -~]*$/.test(code || '') ? (code || '') : '' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Participant-Code': /^[ -~]*$/.test(code || '') ? (code || '') : '',
+          // Lets server logs separate synthetic evaluation traffic. It grants nothing.
+          ...(getParticipantKind() === 'synthetic' ? { 'X-Ald-Synthetic': '1' } : {}),
+        },
         body: JSON.stringify({ operation, payload }),
         signal: controller.signal,
       });

@@ -3,8 +3,8 @@
 ## Automated
 
 ```bash
-npm test      # 63 node:test cases: domain, workflow, AI mock, analytics, metrics, live AI, participant access
-npm run qa    # headless Chrome/Edge: full journey, 35 checks, screenshots in qa-artifacts/
+npm test      # 79 node:test cases: domain, workflow, AI mock, analytics, metrics, live AI, participant access, synthetic evaluation
+npm run qa    # headless Chrome/Edge: full journey, 36 checks, screenshots in qa-artifacts/
 ```
 
 `npm test` (files in `tests/`):

@@ -132,6 +132,8 @@ blockquote { margin: .5em 0; padding: .5em .8em; border-left: 3px solid var(--li
 .session-tag { border-radius: 999px; padding: .05rem .5rem; font-size: .74rem; border: 1.5px solid currentColor; background: var(--surface); }
 .session-tag.is-team { color: var(--plum); background: var(--plum-soft); }
 .session-tag.is-study { color: var(--ink); }
+.session-tag.is-synthetic { color: var(--amber); background: var(--amber-soft); border-style: dashed; }
+.synthetic-note { border: 2px dashed var(--amber); background: var(--amber-soft); color: var(--ink); padding: .5rem .75rem; border-radius: var(--radius); }
 .live-banner { max-width: 1180px; margin: 0 auto; padding: .4rem 1rem .55rem; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; font-size: .9rem; color: var(--ink); border-top: 2px dashed var(--line-2); }
 .live-banner .btn { min-height: 36px; padding: .3rem .8rem; font-size: .88rem; }
 .kind-options, .mode-options { display: grid; gap: .5rem; }

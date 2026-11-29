@@ -65,7 +65,8 @@ function result(card, name, { numerator, denominator, value, notes = [], source,
  * @param {string} input.now        ISO timestamp used for "7-day window still open" checks
  */
 export function computeMetrics({ events, manual = { participants: {} }, week = null, includeDemo = false, now }) {
-  const scoped = events.filter((e) => includeDemo || e.participantKind === 'study').sort((a, b) => (a.ts < b.ts ? -1 : 1));
+  // Synthetic evaluation students are never research data, not even with "include demo activity".
+  const scoped = events.filter((e) => e.participantKind !== 'synthetic' && (includeDemo || e.participantKind === 'study')).sort((a, b) => (a.ts < b.ts ? -1 : 1));
   const manualP = manual?.participants || {};
   const ids = new Set([...scoped.map((e) => e.participantId), ...Object.keys(manualP)]);
   const participants = [...ids].map((id) => profile(id, scoped.filter((e) => e.participantId === id), manualP[id] || {}));

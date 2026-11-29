@@ -12,7 +12,7 @@ import { ApiError } from './errors.js';
 import { LIVE_OPERATIONS } from './operations.js';
 import { PROTOCOL_VERSION } from './skills/protocol.js';
 import { callStructured, createOpenAIClient, modelSettings } from './model.js';
-import { createQuota, quotaLimits, storeFromEnv, participantKey } from './quota.js';
+import { createQuota, quotaLimits, quotaPrefix, storeFromEnv, participantKey } from './quota.js';
 import { normalizeParticipantCode } from '../../src/domain/participantCode.js';
 
 const MAX_BODY = { analyzeMaterial: 320 * 1024, default: 96 * 1024 };
@@ -35,8 +35,9 @@ export function createHandler({ env = process.env, modelClient = null, store, no
     let operation = null;
     let pid = null;
     let usage = null;
+    const synthetic = req.headers?.['x-ald-synthetic'] === '1'; // logging only; grants nothing
     const send = (status, body) => {
-      log({ op: operation, status, ms: Date.now() - started, pid, ...(usage ? { in: usage.input, out: usage.output } : {}), ...(body.ok ? {} : { code: body.error.code }) });
+      log({ op: operation, status, ms: Date.now() - started, pid, ...(synthetic ? { syn: true } : {}), ...(usage ? { in: usage.input, out: usage.output } : {}), ...(body.ok ? {} : { code: body.error.code }) });
       res.status(status).json(body);
     };
     const fail = (err) => send(err.status || 500, { ok: false, error: { code: err.code || 'provider_error', message: err.message || 'The AI request failed.', retryable: !!err.retryable } });
@@ -72,7 +73,7 @@ export function createHandler({ env = process.env, modelClient = null, store, no
       if (!env.OPENAI_API_KEY) throw new ApiError(501, 'not_configured', 'The live AI backend has no API key configured yet.');
       const quotaStore = store === undefined ? storeFromEnv(env, fetchImpl) : store;
       if (!quotaStore) throw new ApiError(503, 'unavailable', 'Usage limits are not configured on the server, so live AI stays off.');
-      const quota = createQuota({ store: quotaStore, limits: quotaLimits(env), now });
+      const quota = createQuota({ store: quotaStore, limits: quotaLimits(env), now, prefix: quotaPrefix(env) });
       const settings = modelSettings(env);
 
       if (isCheck) {
