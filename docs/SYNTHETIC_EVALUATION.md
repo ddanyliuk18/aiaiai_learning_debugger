@@ -156,6 +156,23 @@ and `--max-evaluator-calls 10 --max-evaluator-tokens 30000`.
 - Participant codes and bypass secrets are redacted from `results.json` and `report.md`.
   Screenshots never show the onboarding code field.
 
+## Results so far (commit `85d5e73`)
+
+Archived in [evaluation/](evaluation/README.md). **No live (paid) run has been made.**
+
+| Mode | Result | Failed checks |
+|---|---|---|
+| mock | 12 pass · 1 fail | S09: the demo chat answers “What does σ-additivity (P3) say…” from the σ-algebra slides (27, 34) instead of slides 48/51, and cannot answer “Which slide says P(Aᶜ) = 1 − P(A)?” although slide 53 covers it (keyword matching in the demo chat content) |
+| fake-live | 11 pass · 2 fail | S05: with an overconfident model, one wrong answer whose follow-up was skipped is shown with *medium* certainty: the code caps a single problem answer at medium, while the prompt protocol says low. S10: a reply text that claims “slide 12” is shown as is: citations are verified, but slide/page numbers in free text are not (the reply is correctly marked “Not found in your material”) |
+
+All 10 injected model faults that reach the pipeline were otherwise neutralised (invented refs and
+quotes relabelled “Not from your material”, gaps from correct or fabricated answers dropped,
+unknown concepts dropped, stray diagrams removed, invented pages dropped, injection flagged).
+
+Found and fixed while building the evaluation: hyphenated ARIA attributes were rendered as
+`aria--…` in the whole UI (`src/ui/h.js`), so screen readers lost labels, descriptions and the
+current-page marker. QA now checks for it.
+
 ## Extending
 
 Add a scenario to `eval/scenarios.js`: the persona, the steps, and the expected outcome **before**

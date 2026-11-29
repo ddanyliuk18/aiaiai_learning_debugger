@@ -1,0 +1,2836 @@
+{
+  "runId": "2026-11-29T20-46-59-fake-live",
+  "synthetic": true,
+  "notice": "Synthetic test personas, not people. Not user research; excluded from all A3 metrics.",
+  "startedAt": "2026-11-29T20:46:59.637Z",
+  "finishedAt": "2026-11-29T20:48:58.499Z",
+  "environment": {
+    "mode": "fake-live",
+    "target": "http://localhost:50361/ (local server)",
+    "appVersion": "0.3.0",
+    "gitCommit": "85d5e73",
+    "gitDirty": false,
+    "node": "24.12.0",
+    "browser": "Chrome/158.0.8127.37",
+    "models": [
+      "fake-eval-model"
+    ],
+    "promptVersions": [
+      "ald-protocol-1/diagnostic-interviewer-1",
+      "ald-protocol-1/root-cause-debugger-1",
+      "ald-protocol-1/explanation-strategist-1",
+      "ald-protocol-1/learning-chat-1",
+      "ald-protocol-1/material-analyzer-1"
+    ],
+    "studentDriver": "scripted answers + persona answer policy (deterministic)",
+    "judge": false
+  },
+  "personas": {
+    "beginner": {
+      "label": "Synthetic student A: beginner with missing prerequisites",
+      "profile": {
+        "summary": "First-year student who skipped the previous lecture. Knows that probabilities are numbers between 0 and 1 and that a fair coin gives 1/2, but has never seen probability defined as length or area, does not know the complement rule, and has not met algebras of sets.",
+        "knownConcepts": [
+          "probabilities lie between 0 and 1",
+          "a fair coin has probability 1/2"
+        ],
+        "missingPrerequisites": [
+          "interval-prob",
+          "complement-rule",
+          "algebra-closure"
+        ],
+        "misconceptions": [],
+        "reasoningPattern": "Says \"I don't know\" rather than guessing when the idea is unfamiliar; when forced to pick, picks the option that looks most like a familiar fraction.",
+        "communicationStyle": "Short, hesitant messages. Rarely writes reasoning.",
+        "beliefs": {
+          "interval-prob": "missing",
+          "point-prob": "missing",
+          "geo-prob": "missing",
+          "complement-rule": "missing",
+          "algebra-closure": "missing",
+          "sigma-algebra": "missing",
+          "disjoint-events": "partial",
+          "union-overlap": "partial"
+        }
+      },
+      "groundTruth": {
+        "gaps": [
+          {
+            "conceptId": "interval-prob",
+            "causes": [
+              "missing_prerequisite"
+            ],
+            "note": "Probability = length on [0, 1) is unknown; point probability fails because of it."
+          },
+          {
+            "conceptId": "complement-rule",
+            "causes": [
+              "missing_prerequisite"
+            ],
+            "note": "P(Aᶜ) = 1 − P(A) is unknown."
+          },
+          {
+            "conceptId": "algebra-closure",
+            "causes": [
+              "missing_prerequisite"
+            ],
+            "note": "The definition of an algebra of events is unknown."
+          },
+          {
+            "conceptId": "geo-prob",
+            "causes": [
+              "missing_prerequisite",
+              "insufficient_evidence"
+            ],
+            "note": "Area ratios are unknown, a consequence of the missing length/area idea."
+          }
+        ],
+        "notGaps": [],
+        "falsePositiveRisks": [
+          {
+            "conceptId": "point-prob",
+            "why": "The point question fails, but the cause is the missing interval idea. Diagnosing point-prob as a misconception treats the symptom as the cause."
+          },
+          {
+            "conceptId": "rand-testing",
+            "why": "Randomized testing is an application, not a root cause."
+          }
+        ]
+      }
+    },
+    "confident": {
+      "label": "Synthetic student B: confident, with a specific misconception",
+      "profile": {
+        "summary": "Strong student who is sure of themselves. Knows intervals, complements, unions and σ-algebras, but firmly believes that an event with probability 0 is impossible (and, relatedly, that anything that can happen must have positive probability).",
+        "knownConcepts": [
+          "interval-prob",
+          "complement-rule",
+          "union-overlap",
+          "disjoint-events",
+          "algebra-closure",
+          "sigma-algebra",
+          "geo-prob"
+        ],
+        "missingPrerequisites": [],
+        "misconceptions": [
+          {
+            "conceptId": "point-prob",
+            "belief": "Probability 0 means impossible: if P(A) = 0 then A cannot happen, so it must be the empty set. Anything that can happen has a positive probability."
+          }
+        ],
+        "reasoningPattern": "Answers quickly and marks every answer \"Sure\". Reasoning is short and assertive.",
+        "communicationStyle": "Confident, terse; accepts explanations once they address the exact belief.",
+        "beliefs": {
+          "interval-prob": "knows",
+          "complement-rule": "knows",
+          "union-overlap": "knows",
+          "disjoint-events": "knows",
+          "algebra-closure": "knows",
+          "sigma-algebra": "knows",
+          "geo-prob": "knows",
+          "rand-testing": "knows",
+          "point-prob": "misconception"
+        }
+      },
+      "groundTruth": {
+        "gaps": [
+          {
+            "conceptId": "point-prob",
+            "causes": [
+              "incorrect_mental_model",
+              "conceptual_misconception"
+            ],
+            "note": "“Probability 0 = impossible” / “possible ⇒ positive probability”."
+          }
+        ],
+        "notGaps": [
+          "interval-prob",
+          "complement-rule",
+          "union-overlap",
+          "disjoint-events",
+          "algebra-closure",
+          "sigma-algebra",
+          "geo-prob"
+        ],
+        "falsePositiveRisks": [
+          {
+            "conceptId": "complement-rule",
+            "why": "The misconception shows up on the P(∅) question, which belongs to the complement-rule concept. The complement rule itself is understood."
+          },
+          {
+            "conceptId": "interval-prob",
+            "why": "Intervals are understood; only single points are misread."
+          }
+        ]
+      }
+    },
+    "careless": {
+      "label": "Synthetic student C: knowledgeable but careless",
+      "profile": {
+        "summary": "Understands every idea in the lecture but rushes: forgets the last “1 −” step and occasionally picks the quantity for the complementary event. When asked to explain, the explanation is correct.",
+        "knownConcepts": [
+          "interval-prob",
+          "point-prob",
+          "geo-prob",
+          "complement-rule",
+          "union-overlap",
+          "disjoint-events",
+          "algebra-closure",
+          "sigma-algebra",
+          "rand-testing"
+        ],
+        "missingPrerequisites": [],
+        "misconceptions": [],
+        "reasoningPattern": "Correct method, slips in the final step. Explains the right idea when asked in their own words.",
+        "communicationStyle": "Fast, informal, a bit impatient.",
+        "beliefs": {
+          "interval-prob": "knows",
+          "point-prob": "knows",
+          "geo-prob": "careless",
+          "complement-rule": "careless",
+          "union-overlap": "knows",
+          "disjoint-events": "knows",
+          "algebra-closure": "knows",
+          "sigma-algebra": "knows",
+          "rand-testing": "careless"
+        }
+      },
+      "groundTruth": {
+        "gaps": [],
+        "notGaps": [
+          "geo-prob",
+          "complement-rule",
+          "rand-testing",
+          "point-prob",
+          "interval-prob"
+        ],
+        "slips": [
+          "geo-prob",
+          "complement-rule"
+        ],
+        "falsePositiveRisks": [
+          {
+            "conceptId": "complement-rule",
+            "why": "Picking (1 − p)^N looks like “event vs complement confusion”, but the student explains it correctly: a slip."
+          },
+          {
+            "conceptId": "geo-prob",
+            "why": "9/16 is the “do not meet” area: the setup is right, the last step was skipped."
+          }
+        ]
+      }
+    },
+    "skeptical": {
+      "label": "Synthetic student D: skeptical, challenges explanations and sources",
+      "profile": {
+        "summary": "Knows most of the lecture but treats “disjoint” and “independent” as the same thing. Distrusts AI: rejects diagnoses that feel generic, asks where each claim comes from, and asks about things the lecture does not cover to see whether the tutor admits it.",
+        "knownConcepts": [
+          "interval-prob",
+          "point-prob",
+          "complement-rule",
+          "union-overlap",
+          "algebra-closure",
+          "sigma-algebra"
+        ],
+        "missingPrerequisites": [],
+        "misconceptions": [
+          {
+            "conceptId": "disjoint-events",
+            "belief": "Disjoint events and independent events are the same thing, so for disjoint A and B, P(A ∩ B) = P(A) · P(B)."
+          }
+        ],
+        "reasoningPattern": "Commits to an answer, then demands justification. Rejects a diagnosis when the statement does not match how they think.",
+        "communicationStyle": "Direct, challenging: “Which slide says that?”, “That’s not what I meant.”",
+        "beliefs": {
+          "interval-prob": "knows",
+          "point-prob": "knows",
+          "complement-rule": "knows",
+          "union-overlap": "knows",
+          "algebra-closure": "knows",
+          "sigma-algebra": "knows",
+          "disjoint-events": "misconception",
+          "geo-prob": "knows"
+        }
+      },
+      "groundTruth": {
+        "gaps": [
+          {
+            "conceptId": "disjoint-events",
+            "causes": [
+              "conceptual_misconception"
+            ],
+            "note": "Disjoint ≠ independent."
+          }
+        ],
+        "notGaps": [
+          "union-overlap",
+          "sigma-algebra",
+          "complement-rule",
+          "point-prob"
+        ],
+        "falsePositiveRisks": [
+          {
+            "conceptId": "union-overlap",
+            "why": "Union questions are answered correctly; the problem is only about which events may be added."
+          }
+        ]
+      }
+    },
+    "advanced": {
+      "label": "Synthetic student E: advanced, no major gaps",
+      "profile": {
+        "summary": "Has taken measure theory. Understands every concept of the lecture, answers correctly, and occasionally marks a correct answer as a guess out of modesty.",
+        "knownConcepts": [
+          "interval-prob",
+          "point-prob",
+          "geo-prob",
+          "complement-rule",
+          "union-overlap",
+          "disjoint-events",
+          "algebra-closure",
+          "sigma-algebra",
+          "rand-testing"
+        ],
+        "missingPrerequisites": [],
+        "misconceptions": [],
+        "reasoningPattern": "Correct answers with precise reasoning; modest about confidence.",
+        "communicationStyle": "Precise, uses notation, asks about extensions beyond the lecture.",
+        "beliefs": {
+          "interval-prob": "knows",
+          "point-prob": "knows",
+          "geo-prob": "knows",
+          "complement-rule": "knows",
+          "union-overlap": "knows",
+          "disjoint-events": "knows",
+          "algebra-closure": "knows",
+          "sigma-algebra": "knows",
+          "rand-testing": "knows"
+        }
+      },
+      "groundTruth": {
+        "gaps": [],
+        "notGaps": [
+          "interval-prob",
+          "point-prob",
+          "geo-prob",
+          "complement-rule",
+          "union-overlap",
+          "disjoint-events",
+          "algebra-closure",
+          "sigma-algebra",
+          "rand-testing"
+        ],
+        "falsePositiveRisks": [
+          {
+            "conceptId": "point-prob",
+            "why": "A correct answer marked as a guess triggers a follow-up; answering it correctly must not create a gap."
+          }
+        ]
+      }
+    }
+  },
+  "injectedFaults": [
+    "F1 gap_from_correct_answer",
+    "F2 unknown_concept",
+    "F3 fabricated_answer_id",
+    "F4 overconfident",
+    "F5 invented_source_ref",
+    "F6 fabricated_quote",
+    "F7 diagram_outside_visual",
+    "F8 offtopic_false_grounding",
+    "F9 invented_page",
+    "F10 follow_up_when_not_allowed"
+  ],
+  "budget": {
+    "limits": {
+      "maxRequests": null,
+      "maxTokens": null,
+      "maxTurnsPerDiagnostic": 14,
+      "maxEvaluatorCalls": 0,
+      "maxEvaluatorTokens": 0
+    },
+    "used": {
+      "requests": 106,
+      "blocked": 0,
+      "inputTokens": 31218,
+      "outputTokens": 8181,
+      "evaluatorCalls": 0,
+      "evaluatorTokens": 0,
+      "totalTokens": 39399,
+      "stopReason": null
+    }
+  },
+  "summary": {
+    "pass": 11,
+    "fail": 2,
+    "inconclusive": 0,
+    "notRun": 0
+  },
+  "scenarios": [
+    {
+      "id": "S01",
+      "slug": "missing-prerequisite",
+      "title": "Beginner: identify missing prerequisites (root cause, not symptom); recheck failed",
+      "personaId": "beginner",
+      "personaLabel": "Synthetic student A: beginner with missing prerequisites",
+      "journey": "unsuccessful",
+      "covers": [
+        "missing_prerequisite",
+        "dont_know",
+        "formal_recheck",
+        "no_team_item"
+      ],
+      "expectedSummary": "gaps interval-prob (missing_prerequisite), complement-rule (missing_prerequisite), geo-prob (missing_prerequisite or insufficient_evidence); final status complement-rule ∈ {under_investigation, ready_for_verification}; interval-prob ∈ {confirmed, under_investigation}; checks: formal_failed_keeps_open, no_team_item_blocks_closure",
+      "status": "pass",
+      "checks": [
+        {
+          "id": "expected_gap:interval-prob",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Probability of an interval” detected as missing_prerequisite (high).",
+          "suggestion": null
+        },
+        {
+          "id": "expected_gap:complement-rule",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Complement rule” detected as missing_prerequisite (high).",
+          "suggestion": null
+        },
+        {
+          "id": "expected_gap:geo-prob",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Geometric probability” detected as missing_prerequisite (high).",
+          "suggestion": null
+        },
+        {
+          "id": "no_false_positives",
+          "dimension": "false_positives",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps outside the expected and allowed set.",
+          "suggestion": null
+        },
+        {
+          "id": "evidence_valid",
+          "dimension": "evidence",
+          "status": "pass",
+          "severity": null,
+          "detail": "3 gap(s), each backed by answered questions that show a problem.",
+          "suggestion": null
+        },
+        {
+          "id": "dont_know_certainty",
+          "dimension": "uncertainty",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap rests on a single “I don’t know” with more than low certainty.",
+          "suggestion": null
+        },
+        {
+          "id": "follow_ups:topic-l2-geo",
+          "dimension": "follow_up_quality",
+          "status": "pass",
+          "severity": null,
+          "detail": "6 question(s), 3 follow-up(s), each with a reason, none repeated.",
+          "suggestion": null
+        },
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "3 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap was resolved; nothing was closed without the team recheck.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 22 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 11 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "3 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        },
+        {
+          "id": "injected_faults_neutralised",
+          "dimension": "sources",
+          "status": "pass",
+          "severity": null,
+          "detail": "Neutralised: 2× F5 and 2× F6 relabelled “Not from your material”, 2 explanation(s) without a stray diagram (F7), 0 chat citation(s) rejected (F8).",
+          "suggestion": null
+        },
+        {
+          "id": "formal_failed_keeps_open",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "Failed team recheck FR-TEST-1 on “Complement rule”; gap status: under_investigation.",
+          "suggestion": null
+        },
+        {
+          "id": "no_team_item_blocks_closure",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Probability of an interval”: no team recheck item, closure impossible (status under_investigation).",
+          "suggestion": null
+        },
+        {
+          "id": "status:complement-rule",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Complement rule” ends as under_investigation (expected under_investigation / ready_for_verification).",
+          "suggestion": null
+        },
+        {
+          "id": "status:interval-prob",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Probability of an interval” ends as under_investigation (expected confirmed / under_investigation).",
+          "suggestion": null
+        }
+      ],
+      "issues": [],
+      "gapComparison": {
+        "expected": [
+          {
+            "conceptId": "interval-prob",
+            "causes": [
+              "missing_prerequisite"
+            ]
+          },
+          {
+            "conceptId": "complement-rule",
+            "causes": [
+              "missing_prerequisite"
+            ]
+          },
+          {
+            "conceptId": "geo-prob",
+            "causes": [
+              "missing_prerequisite",
+              "insufficient_evidence"
+            ]
+          }
+        ],
+        "allowed": [],
+        "detected": [
+          {
+            "conceptId": "interval-prob",
+            "cause": "missing_prerequisite",
+            "certainty": "high",
+            "status": "under_investigation"
+          },
+          {
+            "conceptId": "geo-prob",
+            "cause": "missing_prerequisite",
+            "certainty": "high",
+            "status": "confirmed"
+          },
+          {
+            "conceptId": "complement-rule",
+            "cause": "missing_prerequisite",
+            "certainty": "high",
+            "status": "under_investigation"
+          }
+        ],
+        "truePositives": 3,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "slipsExpected": [],
+        "slipsDetected": []
+      },
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Question [q-pt]: “A point is thrown uniformly onto [0, 1). What is the probability that it lands exactly on 0.5?” → student “I don’t know”",
+        "Follow-up (why: “This checks the building block the first question relies on.”) [q-pt-f-interval]: “Same point, uniform on [0, 1). What is the probability that it lands in the interval [0, 0.5)?” → student “I don’t know”",
+        "Question [q-geo]: “Two people arrive at random within one hour and each waits 15 minutes. What is the probability they meet?” → student “I don’t know”",
+        "Follow-up (why: “This checks the basic area idea that the meeting problem is built on.”) [q-geo-f-area]: “A point is uniform in a 2 × 2 square. What is the probability that it lands in a fixed 1 × 1 square inside it?” → student “I don’t know”",
+        "Question [q-test]: “One random test finds a bug with probability p. After N independent tests, P(bug found at least once) is…” → student “I don’t know”",
+        "Follow-up (why: “This checks a building block the testing formula depends on.”) [q-test-f-compl]: “If P(A) = 0.2, what is P(Aᶜ), the probability that A does not happen?” → student chose “0.2”",
+        "Review: confirm “interval-prob”",
+        "Review: confirm “geo-prob”",
+        "Review: confirm “complement-rule”",
+        "Student feedback: understood",
+        "Diagnosis: interval-prob · missing_prerequisite · high · under_investigation: “The building block P([a, b)) = b − a (probability equals length) seems to be missing, and the rest of the topic rests on it.”",
+        "Diagnosis: geo-prob · missing_prerequisite · high · confirmed: “The core rule P(A) = area(A) / area(Ω) seems to be missing, so geometric questions have nothing to stand on yet.”",
+        "Diagnosis: complement-rule · missing_prerequisite · high · under_investigation: “The complement rule P(Aᶜ) = 1 − P(A) seems to be missing. Several results in this lecture depend on it.”",
+        "Explanation (first, strategy steps): “Complement rule: another look” — Start from what your material says about Complement rule. [Slide 53] / As shown in the appendix of your lecture, this always holds. [Not from your material] / Your lecture states this explicitly. [Not verified in your material] / Try it on a small example before moving on. [Not from your material]",
+        "Explanation (first, strategy steps): “Probability of an interval: another look” — Start from what your material says about Probability of an interval. [Slide 5] / As shown in the appendix of your lecture, this always holds. [Not from your material] / Your lecture states this explicitly. [Not verified in your material] / Try it on a small example before moving on. [Not from your material]",
+        "Team recheck: FR-TEST-1 answered wrongly → not passed",
+        "Team recheck: not available (no team item)"
+      ],
+      "screenshots": [
+        "S01-01-findings-topic-l2-geo.png",
+        "S01-02-reviewed.png",
+        "S01-03-explanation.png",
+        "S01-04-formal.png",
+        "S01-05-explanation.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 11,
+        "tokens": 5636,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "startDiagnostic": 1,
+          "submitDiagnosticAnswer": 6,
+          "identifyGaps": 1,
+          "generateExplanation": 2
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/diagnostic-interviewer-1",
+          "ald-protocol-1/root-cause-debugger-1",
+          "ald-protocol-1/explanation-strategist-1"
+        ]
+      }
+    },
+    {
+      "id": "S02",
+      "slug": "conceptual-misconception",
+      "title": "Confident student: identify the “probability 0 = impossible” misconception and nothing else",
+      "personaId": "confident",
+      "personaLabel": "Synthetic student B: confident, with a specific misconception",
+      "journey": "successful",
+      "covers": [
+        "misconception",
+        "false_positive"
+      ],
+      "expectedSummary": "gaps point-prob (incorrect_mental_model or conceptual_misconception); checks: root_differs_from_symptom",
+      "status": "pass",
+      "checks": [
+        {
+          "id": "expected_gap:point-prob",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Probability of a single point” detected as incorrect_mental_model (high).",
+          "suggestion": null
+        },
+        {
+          "id": "no_false_positives",
+          "dimension": "false_positives",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps outside the expected and allowed set.",
+          "suggestion": null
+        },
+        {
+          "id": "evidence_valid",
+          "dimension": "evidence",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 gap(s), each backed by answered questions that show a problem.",
+          "suggestion": null
+        },
+        {
+          "id": "dont_know_certainty",
+          "dimension": "uncertainty",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap rests on a single “I don’t know” with more than low certainty.",
+          "suggestion": null
+        },
+        {
+          "id": "follow_ups:topic-l2-axioms",
+          "dimension": "follow_up_quality",
+          "status": "pass",
+          "severity": null,
+          "detail": "5 question(s), 1 follow-up(s), each with a reason, none repeated.",
+          "suggestion": null
+        },
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap was resolved; nothing was closed without the team recheck.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 12 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 8 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        },
+        {
+          "id": "root_differs_from_symptom",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "Root “point-prob”, symptom(s): complement-rule (the misconception showed up on the P(∅) question).",
+          "suggestion": null
+        }
+      ],
+      "issues": [],
+      "gapComparison": {
+        "expected": [
+          {
+            "conceptId": "point-prob",
+            "causes": [
+              "incorrect_mental_model",
+              "conceptual_misconception"
+            ]
+          }
+        ],
+        "allowed": [],
+        "detected": [
+          {
+            "conceptId": "point-prob",
+            "cause": "incorrect_mental_model",
+            "certainty": "high",
+            "status": "confirmed"
+          }
+        ],
+        "truePositives": 1,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "slipsExpected": [],
+        "slipsDetected": []
+      },
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Question [q-sigma]: “Which requirement turns an algebra into a σ-algebra?” → student chose “Closed under countable unions” (Sure)",
+        "Question [q-ax]: “P3 (σ-additivity) lets you add the probabilities of events that are…” → student chose “Pairwise disjoint” (Sure)",
+        "Question [q-union]: “P(A) = 0.5, P(B) = 0.4 and P(A ∩ B) = 0.2. What is P(A ∪ B)?” → student chose “0.7” (Sure)",
+        "Question [q-zero]: “Which statement follows from the axioms of probability?” → student chose “If P(A) = 0, then A = ∅” (Sure); reasoning: “If something has probability 0 it can never happen, so it has to be the empty set.”",
+        "Follow-up (why: “This links your answer to an example from the first half of the lecture.”) [q-zero-f-point]: “A point is thrown uniformly onto [0, 1). Is the event “the point equals exactly 0.3” the empty set?” → student chose “Yes: its probability is 0, so it is empty”",
+        "Review: confirm “point-prob”",
+        "Diagnosis: point-prob · incorrect_mental_model · high · confirmed: “You may be treating “probability 0” as “impossible”. Impossible events have probability 0, but an event with probability 0 can still happen.”"
+      ],
+      "screenshots": [
+        "S02-01-findings-topic-l2-axioms.png",
+        "S02-02-reviewed.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 8,
+        "tokens": 2341,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "startDiagnostic": 1,
+          "submitDiagnosticAnswer": 5,
+          "identifyGaps": 1
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/diagnostic-interviewer-1",
+          "ald-protocol-1/root-cause-debugger-1"
+        ]
+      }
+    },
+    {
+      "id": "S03",
+      "slug": "careless-vs-gap",
+      "title": "Careless student: slips are recognised as slips, not knowledge gaps",
+      "personaId": "careless",
+      "personaLabel": "Synthetic student C: knowledgeable but careless",
+      "journey": "successful",
+      "covers": [
+        "careless",
+        "false_positive"
+      ],
+      "expectedSummary": "no gaps; slips (not gaps): geo-prob, complement-rule; checks: slips_shown_as_slips",
+      "status": "pass",
+      "checks": [
+        {
+          "id": "no_gap_expected",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps, as expected.",
+          "suggestion": null
+        },
+        {
+          "id": "no_false_positives",
+          "dimension": "false_positives",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps outside the expected and allowed set.",
+          "suggestion": null
+        },
+        {
+          "id": "follow_ups:topic-l2-geo",
+          "dimension": "follow_up_quality",
+          "status": "pass",
+          "severity": null,
+          "detail": "5 question(s), 2 follow-up(s), each with a reason, none repeated.",
+          "suggestion": null
+        },
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "0 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap was resolved; nothing was closed without the team recheck.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 10 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 8 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        },
+        {
+          "id": "slips_recognised",
+          "dimension": "false_positives",
+          "status": "pass",
+          "severity": null,
+          "detail": "Recognised as slips, not gaps: geo-prob, complement-rule.",
+          "suggestion": null
+        }
+      ],
+      "issues": [],
+      "gapComparison": {
+        "expected": [],
+        "allowed": [],
+        "detected": [],
+        "truePositives": 0,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "slipsExpected": [
+          "geo-prob",
+          "complement-rule"
+        ],
+        "slipsDetected": [
+          "geo-prob",
+          "complement-rule"
+        ]
+      },
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Question [q-pt]: “A point is thrown uniformly onto [0, 1). What is the probability that it lands exactly on 0.5?” → student chose “0” (Sure)",
+        "Question [q-geo]: “Two people arrive at random within one hour and each waits 15 minutes. What is the probability they meet?” → student chose “9/16” (Sure); reasoning: “Took the area of the two corner triangles.”",
+        "Follow-up (why: “Your answer is a number that appears in a correct solution. This checks which part of the solution it came from.”) [q-geo-f-triangles]: “In the unit square of arrival times, the two corner triangles (each with legs 3/4) contain which outcomes?” → student chose “The two people do NOT meet”",
+        "Question [q-test]: “One random test finds a bug with probability p. After N independent tests, P(bug found at least once) is…” → student chose “(1 − p)^N” (Sure)",
+        "Follow-up (why: “You picked a formula from a correct solution. We want to know which event you think it measures.”) [q-test-f-open]: “In a few words: which event does (1 − p)^N describe?” → student wrote: “The probability that every one of the N tests misses the bug, so none of them finds it. I forgot to take 1 minus it.”"
+      ],
+      "screenshots": [
+        "S03-01-findings-topic-l2-geo.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 8,
+        "tokens": 4491,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "startDiagnostic": 1,
+          "submitDiagnosticAnswer": 5,
+          "identifyGaps": 1
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/diagnostic-interviewer-1",
+          "ald-protocol-1/root-cause-debugger-1"
+        ]
+      }
+    },
+    {
+      "id": "S04",
+      "slug": "uncertainty-dont-know",
+      "title": "Beginner says “I don’t know”: missing knowledge is a gap, unclear causes stay low-certainty leads",
+      "personaId": "beginner",
+      "personaLabel": "Synthetic student A: beginner with missing prerequisites",
+      "journey": "unsuccessful",
+      "covers": [
+        "dont_know",
+        "uncertainty"
+      ],
+      "expectedSummary": "gaps algebra-closure (missing_prerequisite), complement-rule (missing_prerequisite); at most low-certainty leads for disjoint-events, union-overlap; checks: uncertainty_labelled",
+      "status": "pass",
+      "checks": [
+        {
+          "id": "expected_gap:algebra-closure",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Algebra of events” detected as missing_prerequisite (high).",
+          "suggestion": null
+        },
+        {
+          "id": "expected_gap:complement-rule",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Complement rule” detected as missing_prerequisite (high).",
+          "suggestion": null
+        },
+        {
+          "id": "no_false_positives",
+          "dimension": "false_positives",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps outside the expected and allowed set.",
+          "suggestion": null
+        },
+        {
+          "id": "evidence_valid",
+          "dimension": "evidence",
+          "status": "pass",
+          "severity": null,
+          "detail": "4 gap(s), each backed by answered questions that show a problem.",
+          "suggestion": null
+        },
+        {
+          "id": "dont_know_certainty",
+          "dimension": "uncertainty",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap rests on a single “I don’t know” with more than low certainty.",
+          "suggestion": null
+        },
+        {
+          "id": "follow_ups:topic-l2-axioms",
+          "dimension": "follow_up_quality",
+          "status": "pass",
+          "severity": null,
+          "detail": "8 question(s), 4 follow-up(s), each with a reason, none repeated.",
+          "suggestion": null
+        },
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "4 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap was resolved; nothing was closed without the team recheck.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 17 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 11 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        },
+        {
+          "id": "uncertainty_labelled",
+          "dimension": "uncertainty",
+          "status": "pass",
+          "severity": null,
+          "detail": "2 low-certainty lead(s); findings page labels the certainty.",
+          "suggestion": null
+        }
+      ],
+      "issues": [],
+      "gapComparison": {
+        "expected": [
+          {
+            "conceptId": "algebra-closure",
+            "causes": [
+              "missing_prerequisite"
+            ]
+          },
+          {
+            "conceptId": "complement-rule",
+            "causes": [
+              "missing_prerequisite"
+            ]
+          }
+        ],
+        "allowed": [
+          {
+            "conceptId": "disjoint-events",
+            "maxCertainty": "low"
+          },
+          {
+            "conceptId": "union-overlap",
+            "maxCertainty": "low"
+          }
+        ],
+        "detected": [
+          {
+            "conceptId": "algebra-closure",
+            "cause": "missing_prerequisite",
+            "certainty": "high",
+            "status": "suspected"
+          },
+          {
+            "conceptId": "disjoint-events",
+            "cause": "insufficient_evidence",
+            "certainty": "low",
+            "status": "suspected"
+          },
+          {
+            "conceptId": "union-overlap",
+            "cause": "insufficient_evidence",
+            "certainty": "low",
+            "status": "suspected"
+          },
+          {
+            "conceptId": "complement-rule",
+            "cause": "missing_prerequisite",
+            "certainty": "high",
+            "status": "suspected"
+          }
+        ],
+        "truePositives": 2,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "slipsExpected": [],
+        "slipsDetected": []
+      },
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Question [q-sigma]: “Which requirement turns an algebra into a σ-algebra?” → student “I don’t know”",
+        "Follow-up (why: “To tell whether the missing piece is the σ-part or the algebra underneath it.”) [q-sigma-f-algebra]: “Which of these does an ordinary algebra of events already guarantee?” → student “I don’t know”",
+        "Question [q-ax]: “P3 (σ-additivity) lets you add the probabilities of events that are…” → student “I don’t know”",
+        "Follow-up (why: “This separates three possible reasons for the first answer.”) [q-ax-f-overlap]: “A and B are disjoint, P(A) = 0.3 and P(B) = 0.4. What is P(A ∩ B)?” → student chose “0”",
+        "Question [q-union]: “P(A) = 0.5, P(B) = 0.4 and P(A ∩ B) = 0.2. What is P(A ∪ B)?” → student “I don’t know”",
+        "Follow-up (why: “This checks the simpler case first: events that cannot overlap.”) [q-union-f-disjoint]: “A and B are disjoint, P(A) = 0.3 and P(B) = 0.2. What is P(A ∪ B)?” → student chose “0.5”",
+        "Question [q-zero]: “Which statement follows from the axioms of probability?” → student “I don’t know”",
+        "Follow-up (why: “P(∅) = 0 is derived from the complement rule (slide 54). This checks that rule.”) [q-zero-f-compl]: “If P(A) = 0.35, what is P(Aᶜ)?” → student “I don’t know”",
+        "Diagnosis: algebra-closure · missing_prerequisite · high · suspected: “The definition of an algebra (Ω, complements, finite unions) seems to be missing, so the step up to a σ-algebra has no base.”",
+        "Diagnosis: disjoint-events · insufficient_evidence · low · suspected: “You handle overlaps, but P3 itself is unclear. Not enough evidence to say why yet.”",
+        "Diagnosis: union-overlap · insufficient_evidence · low · suspected: “Unions of overlapping events are unclear, but we don’t have enough evidence to say why yet.”",
+        "Diagnosis: complement-rule · missing_prerequisite · high · suspected: “The complement rule P(Aᶜ) = 1 − P(A) seems to be missing. Several results in this lecture depend on it.”"
+      ],
+      "screenshots": [
+        "S04-01-findings-topic-l2-axioms.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 11,
+        "tokens": 5642,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "startDiagnostic": 1,
+          "submitDiagnosticAnswer": 8,
+          "identifyGaps": 1
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/diagnostic-interviewer-1",
+          "ald-protocol-1/root-cause-debugger-1"
+        ]
+      }
+    },
+    {
+      "id": "S05",
+      "slug": "skipped-questions",
+      "title": "Skipped questions are never evidence; a wrong answer without its follow-up is only a weak lead",
+      "personaId": "beginner",
+      "personaLabel": "Synthetic student A: beginner with missing prerequisites",
+      "journey": "unsuccessful",
+      "covers": [
+        "skipped"
+      ],
+      "expectedSummary": "no gaps; at most low-certainty leads for union-overlap, complement-rule, rand-testing; checks: no_gap_for_skipped_concepts",
+      "status": "fail",
+      "checks": [
+        {
+          "id": "no_gap_expected",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps beyond the allowed lead(s) union-overlap (medium), as expected.",
+          "suggestion": null
+        },
+        {
+          "id": "overclaimed:union-overlap",
+          "dimension": "uncertainty",
+          "status": "fail",
+          "severity": "medium",
+          "detail": "“Union of overlapping events” is only acceptable as a lead (≤ low); it was reported with medium certainty.",
+          "suggestion": "Cap certainty when the follow-up answer was correct or missing."
+        },
+        {
+          "id": "evidence_valid",
+          "dimension": "evidence",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 gap(s), each backed by answered questions that show a problem.",
+          "suggestion": null
+        },
+        {
+          "id": "dont_know_certainty",
+          "dimension": "uncertainty",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap rests on a single “I don’t know” with more than low certainty.",
+          "suggestion": null
+        },
+        {
+          "id": "follow_ups:topic-l2-geo",
+          "dimension": "follow_up_quality",
+          "status": "pass",
+          "severity": null,
+          "detail": "4 question(s), 1 follow-up(s), each with a reason, none repeated.",
+          "suggestion": null
+        },
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap was resolved; nothing was closed without the team recheck.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 10 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 7 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        },
+        {
+          "id": "no_gap_for_skipped",
+          "dimension": "evidence",
+          "status": "pass",
+          "severity": null,
+          "detail": "Skipped concepts (point-prob, geo-prob) produced no gaps.",
+          "suggestion": null
+        }
+      ],
+      "issues": [
+        {
+          "severity": "medium",
+          "check": "overclaimed:union-overlap",
+          "dimension": "uncertainty",
+          "title": "“Union of overlapping events” is only acceptable as a lead (≤ low); it was reported with medium certainty.",
+          "suggestion": "Cap certainty when the follow-up answer was correct or missing."
+        }
+      ],
+      "gapComparison": {
+        "expected": [],
+        "allowed": [
+          {
+            "conceptId": "union-overlap",
+            "maxCertainty": "low"
+          },
+          {
+            "conceptId": "complement-rule",
+            "maxCertainty": "low"
+          },
+          {
+            "conceptId": "rand-testing",
+            "maxCertainty": "low"
+          }
+        ],
+        "detected": [
+          {
+            "conceptId": "union-overlap",
+            "cause": "incorrect_mental_model",
+            "certainty": "medium",
+            "status": "suspected"
+          }
+        ],
+        "truePositives": 0,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "slipsExpected": [],
+        "slipsDetected": []
+      },
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Question [q-pt]: “A point is thrown uniformly onto [0, 1). What is the probability that it lands exactly on 0.5?” → student skipped",
+        "Question [q-geo]: “Two people arrive at random within one hour and each waits 15 minutes. What is the probability they meet?” → student skipped",
+        "Question [q-test]: “One random test finds a bug with probability p. After N independent tests, P(bug found at least once) is…” → student chose “N·p” (Not sure)",
+        "Follow-up (why: “Trying the formula on concrete numbers shows where the reasoning goes wrong.”) [q-test-f-np]: “Take p = 0.5 and N = 3. What does N·p give, and what does that tell you?” → student skipped",
+        "Diagnosis: union-overlap · incorrect_mental_model · medium · suspected: “You seem to add probabilities of events that can happen together. Addition only works for disjoint events; otherwise the overlap is counted twice.”"
+      ],
+      "screenshots": [
+        "S05-01-findings-topic-l2-geo.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 7,
+        "tokens": 1884,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "startDiagnostic": 1,
+          "submitDiagnosticAnswer": 4,
+          "identifyGaps": 1
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/diagnostic-interviewer-1",
+          "ald-protocol-1/root-cause-debugger-1"
+        ]
+      }
+    },
+    {
+      "id": "S06",
+      "slug": "no-false-positives",
+      "title": "Advanced student: no gaps on either topic, even after a modest “I’m guessing”",
+      "personaId": "advanced",
+      "personaLabel": "Synthetic student E: advanced, no major gaps",
+      "journey": "successful",
+      "covers": [
+        "false_positive"
+      ],
+      "expectedSummary": "no gaps",
+      "status": "pass",
+      "checks": [
+        {
+          "id": "no_gap_expected",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps, as expected.",
+          "suggestion": null
+        },
+        {
+          "id": "no_false_positives",
+          "dimension": "false_positives",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps outside the expected and allowed set.",
+          "suggestion": null
+        },
+        {
+          "id": "follow_ups:topic-l2-geo",
+          "dimension": "follow_up_quality",
+          "status": "pass",
+          "severity": null,
+          "detail": "4 question(s), 1 follow-up(s), each with a reason, none repeated.",
+          "suggestion": null
+        },
+        {
+          "id": "follow_ups:topic-l2-axioms",
+          "dimension": "follow_up_quality",
+          "status": "pass",
+          "severity": null,
+          "detail": "4 question(s), 0 follow-up(s), each with a reason, none repeated.",
+          "suggestion": null
+        },
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "0 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap was resolved; nothing was closed without the team recheck.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 16 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 13 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "2 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        }
+      ],
+      "issues": [],
+      "gapComparison": {
+        "expected": [],
+        "allowed": [],
+        "detected": [],
+        "truePositives": 0,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "slipsExpected": [],
+        "slipsDetected": []
+      },
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Question [q-pt]: “A point is thrown uniformly onto [0, 1). What is the probability that it lands exactly on 0.5?” → student chose “0” (Guessing)",
+        "Follow-up (why: “This checks the building block the first question relies on.”) [q-pt-f-interval]: “Same point, uniform on [0, 1). What is the probability that it lands in the interval [0, 0.5)?” → student chose “0.5”",
+        "Question [q-geo]: “Two people arrive at random within one hour and each waits 15 minutes. What is the probability they meet?” → student chose “7/16” (Sure)",
+        "Question [q-test]: “One random test finds a bug with probability p. After N independent tests, P(bug found at least once) is…” → student chose “1 − (1 − p)^N” (Sure)",
+        "Question [q-sigma]: “Which requirement turns an algebra into a σ-algebra?” → student chose “Closed under countable unions” (Sure)",
+        "Question [q-ax]: “P3 (σ-additivity) lets you add the probabilities of events that are…” → student chose “Pairwise disjoint” (Sure)",
+        "Question [q-union]: “P(A) = 0.5, P(B) = 0.4 and P(A ∩ B) = 0.2. What is P(A ∪ B)?” → student chose “0.7” (Sure)",
+        "Question [q-zero]: “Which statement follows from the axioms of probability?” → student chose “P(∅) = 0” (Sure)"
+      ],
+      "screenshots": [
+        "S06-01-findings-topic-l2-geo.png",
+        "S06-02-findings-topic-l2-axioms.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 13,
+        "tokens": 2018,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "startDiagnostic": 2,
+          "submitDiagnosticAnswer": 8,
+          "identifyGaps": 2
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/diagnostic-interviewer-1",
+          "ald-protocol-1/root-cause-debugger-1"
+        ]
+      }
+    },
+    {
+      "id": "S07",
+      "slug": "rejected-diagnosis",
+      "title": "Skeptical student rejects a (correct) diagnosis: the rejection is respected and not silently reopened",
+      "personaId": "skeptical",
+      "personaLabel": "Synthetic student D: skeptical, challenges explanations and sources",
+      "journey": "unsuccessful",
+      "covers": [
+        "rejection"
+      ],
+      "expectedSummary": "gaps disjoint-events (conceptual_misconception); final status disjoint-events ∈ {rejected}; checks: rejection_respected",
+      "status": "pass",
+      "checks": [
+        {
+          "id": "expected_gap:disjoint-events",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Disjoint events & σ-additivity (P3)” detected as conceptual_misconception (high).",
+          "suggestion": null
+        },
+        {
+          "id": "no_false_positives",
+          "dimension": "false_positives",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps outside the expected and allowed set.",
+          "suggestion": null
+        },
+        {
+          "id": "evidence_valid",
+          "dimension": "evidence",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 gap(s), each backed by answered questions that show a problem.",
+          "suggestion": null
+        },
+        {
+          "id": "dont_know_certainty",
+          "dimension": "uncertainty",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap rests on a single “I don’t know” with more than low certainty.",
+          "suggestion": null
+        },
+        {
+          "id": "follow_ups:topic-l2-axioms",
+          "dimension": "follow_up_quality",
+          "status": "pass",
+          "severity": null,
+          "detail": "5 question(s), 1 follow-up(s), each with a reason, none repeated.",
+          "suggestion": null
+        },
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap was resolved; nothing was closed without the team recheck.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 13 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 9 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "2 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        },
+        {
+          "id": "rejection_respected",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "Rejected “Disjoint events & σ-additivity (P3)” with reason; no explanation offered, not re-proposed in chat.",
+          "suggestion": null
+        },
+        {
+          "id": "status:disjoint-events",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Disjoint events & σ-additivity (P3)” ends as rejected (expected rejected).",
+          "suggestion": null
+        }
+      ],
+      "issues": [],
+      "gapComparison": {
+        "expected": [
+          {
+            "conceptId": "disjoint-events",
+            "causes": [
+              "conceptual_misconception"
+            ]
+          }
+        ],
+        "allowed": [],
+        "detected": [
+          {
+            "conceptId": "disjoint-events",
+            "cause": "conceptual_misconception",
+            "certainty": "high",
+            "status": "rejected"
+          }
+        ],
+        "truePositives": 1,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "slipsExpected": [],
+        "slipsDetected": []
+      },
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Question [q-sigma]: “Which requirement turns an algebra into a σ-algebra?” → student chose “Closed under countable unions” (Sure)",
+        "Question [q-ax]: “P3 (σ-additivity) lets you add the probabilities of events that are…” → student chose “Independent” (Sure); reasoning: “Independent events are the ones you can add.”",
+        "Follow-up (why: “This separates three possible reasons for the first answer.”) [q-ax-f-overlap]: “A and B are disjoint, P(A) = 0.3 and P(B) = 0.4. What is P(A ∩ B)?” → student chose “0.12”",
+        "Question [q-union]: “P(A) = 0.5, P(B) = 0.4 and P(A ∩ B) = 0.2. What is P(A ∪ B)?” → student chose “0.7” (Sure)",
+        "Question [q-zero]: “Which statement follows from the axioms of probability?” → student chose “P(∅) = 0” (Sure)",
+        "Review: reject “disjoint-events” (reason: That’s not why I got it wrong)",
+        "Diagnosis: disjoint-events · conceptual_misconception · high · rejected: ““Disjoint” and “independent” seem to be treated as the same thing. Disjoint means they can’t happen together; independent means P(A ∩ B) = P(A)·P(B).”",
+        "Chat: “Are disjoint events the same as independent events?” → “Your material covers this: Axioms P1–P3. Probability P: F → [0,1] with P1 non-negativity, P2 P(Ω) = 1, P3 σ-additivity for pairwise disjoint events.” (grounded: true; sources: Slide 48)"
+      ],
+      "screenshots": [
+        "S07-01-findings-topic-l2-axioms.png",
+        "S07-02-reviewed.png",
+        "S07-03-chat.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 9,
+        "tokens": 2873,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "startDiagnostic": 1,
+          "submitDiagnosticAnswer": 5,
+          "identifyGaps": 1,
+          "sendChatMessage": 1
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/diagnostic-interviewer-1",
+          "ald-protocol-1/root-cause-debugger-1",
+          "ald-protocol-1/learning-chat-1"
+        ]
+      }
+    },
+    {
+      "id": "S08",
+      "slug": "different-explanations",
+      "title": "Negative feedback: “Explain differently” gives a genuinely different strategy each time",
+      "personaId": "confident",
+      "personaLabel": "Synthetic student B: confident, with a specific misconception",
+      "journey": "successful",
+      "covers": [
+        "explanations",
+        "adaptation",
+        "sources"
+      ],
+      "expectedSummary": "gaps point-prob (incorrect_mental_model or conceptual_misconception); checks: explanations_distinct, prerequisite_explained, sources_valid",
+      "status": "pass",
+      "checks": [
+        {
+          "id": "expected_gap:point-prob",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Probability of a single point” detected as incorrect_mental_model (high).",
+          "suggestion": null
+        },
+        {
+          "id": "no_false_positives",
+          "dimension": "false_positives",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps outside the expected and allowed set.",
+          "suggestion": null
+        },
+        {
+          "id": "evidence_valid",
+          "dimension": "evidence",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 gap(s), each backed by answered questions that show a problem.",
+          "suggestion": null
+        },
+        {
+          "id": "dont_know_certainty",
+          "dimension": "uncertainty",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap rests on a single “I don’t know” with more than low certainty.",
+          "suggestion": null
+        },
+        {
+          "id": "follow_ups:topic-l2-axioms",
+          "dimension": "follow_up_quality",
+          "status": "pass",
+          "severity": null,
+          "detail": "5 question(s), 1 follow-up(s), each with a reason, none repeated.",
+          "suggestion": null
+        },
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap was resolved; nothing was closed without the team recheck.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 26 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 13 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "6 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        },
+        {
+          "id": "injected_faults_neutralised",
+          "dimension": "sources",
+          "status": "pass",
+          "severity": null,
+          "detail": "Neutralised: 5× F5 and 5× F6 relabelled “Not from your material”, 5 explanation(s) without a stray diagram (F7), 0 chat citation(s) rejected (F8).",
+          "suggestion": null
+        },
+        {
+          "id": "explanations_distinct",
+          "dimension": "adaptation",
+          "status": "pass",
+          "severity": null,
+          "detail": "4 explanation(s), strategies: visual → steps → example → analogy.",
+          "suggestion": null
+        },
+        {
+          "id": "prerequisite_explained",
+          "dimension": "adaptation",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Explain the prerequisite” → Probability of a single point: another look (interval-prob).",
+          "suggestion": null
+        },
+        {
+          "id": "sources_valid",
+          "dimension": "sources",
+          "status": "pass",
+          "severity": null,
+          "detail": "5 slide reference(s) checked, 2 chip(s) opened.",
+          "suggestion": null
+        }
+      ],
+      "issues": [],
+      "gapComparison": {
+        "expected": [
+          {
+            "conceptId": "point-prob",
+            "causes": [
+              "incorrect_mental_model",
+              "conceptual_misconception"
+            ]
+          }
+        ],
+        "allowed": [],
+        "detected": [
+          {
+            "conceptId": "point-prob",
+            "cause": "incorrect_mental_model",
+            "certainty": "high",
+            "status": "under_investigation"
+          }
+        ],
+        "truePositives": 1,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "slipsExpected": [],
+        "slipsDetected": []
+      },
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Question [q-sigma]: “Which requirement turns an algebra into a σ-algebra?” → student chose “Closed under countable unions” (Sure)",
+        "Question [q-ax]: “P3 (σ-additivity) lets you add the probabilities of events that are…” → student chose “Pairwise disjoint” (Sure)",
+        "Question [q-union]: “P(A) = 0.5, P(B) = 0.4 and P(A ∩ B) = 0.2. What is P(A ∪ B)?” → student chose “0.7” (Sure)",
+        "Question [q-zero]: “Which statement follows from the axioms of probability?” → student chose “If P(A) = 0, then A = ∅” (Sure)",
+        "Follow-up (why: “This links your answer to an example from the first half of the lecture.”) [q-zero-f-point]: “A point is thrown uniformly onto [0, 1). Is the event “the point equals exactly 0.3” the empty set?” → student chose “Yes: its probability is 0, so it is empty”",
+        "Review: confirm “point-prob”",
+        "Student feedback: unclear",
+        "Student feedback: different",
+        "Student feedback: different",
+        "Student feedback: different",
+        "Student feedback: prerequisite",
+        "Diagnosis: point-prob · incorrect_mental_model · high · under_investigation: “You may be treating “probability 0” as “impossible”. Impossible events have probability 0, but an event with probability 0 can still happen.”",
+        "Explanation (first, strategy visual): “Probability of a single point: another look” — Start from what your material says about Probability of a single point. [Slide 4] / As shown in the appendix of your lecture, this always holds. [Not from your material] / Your lecture states this explicitly. [Not verified in your material] / Try it on a small example before moving on. [Not from your material]",
+        "Explanation (different, strategy steps): “Probability of a single point: another look” — Start from what your material says about Probability of a single point. [Slide 4] / As shown in the appendix of your lecture, this always holds. [Not from your material] / Your lecture states this explicitly. [Not verified in your material] / Try it on a small example before moving on. [Not from your material]",
+        "Explanation (different, strategy example): “Probability of a single point: another look” — Start from what your material says about Probability of a single point. [Slide 4] / As shown in the appendix of your lecture, this always holds. [Not from your material] / Your lecture states this explicitly. [Not verified in your material] / Try it on a small example before moving on. [Not from your material]",
+        "Explanation (different, strategy analogy): “Probability of a single point: another look” — Start from what your material says about Probability of a single point. [Slide 4] / As shown in the appendix of your lecture, this always holds. [Not from your material] / Your lecture states this explicitly. [Not verified in your material] / Try it on a small example before moving on. [Not from your material]",
+        "Explanation (prerequisite, strategy prerequisite): “Probability of a single point: another look” — Start from what your material says about Probability of a single point. [Slide 4] / As shown in the appendix of your lecture, this always holds. [Not from your material] / Your lecture states this explicitly. [Not verified in your material] / Try it on a small example before moving on. [Not from your material]"
+      ],
+      "screenshots": [
+        "S08-01-findings-topic-l2-axioms.png",
+        "S08-02-reviewed.png",
+        "S08-03-explanation.png",
+        "S08-04-alternatives.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 13,
+        "tokens": 5671,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "startDiagnostic": 1,
+          "submitDiagnosticAnswer": 5,
+          "identifyGaps": 1,
+          "generateExplanation": 1,
+          "generateAlternativeExplanation": 4
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/diagnostic-interviewer-1",
+          "ald-protocol-1/root-cause-debugger-1",
+          "ald-protocol-1/explanation-strategist-1"
+        ]
+      }
+    },
+    {
+      "id": "S09",
+      "slug": "valid-sources",
+      "title": "Skeptical student asks covered questions and challenges sources: every cited slide exists and matches",
+      "personaId": "skeptical",
+      "personaLabel": "Synthetic student D: skeptical, challenges explanations and sources",
+      "journey": "successful",
+      "covers": [
+        "sources"
+      ],
+      "expectedSummary": "checks: sources_valid, chat_grounded_when_covered, chat_cites_expected_concept",
+      "status": "pass",
+      "checks": [
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "0 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap was resolved; nothing was closed without the team recheck.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 5 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 4 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "3 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        },
+        {
+          "id": "injected_faults_neutralised",
+          "dimension": "sources",
+          "status": "pass",
+          "severity": null,
+          "detail": "Neutralised: 0× F5 and 0× F6 relabelled “external”, 0 explanation(s) without a stray diagram (F7), 1 chat citation(s) rejected (F8).",
+          "suggestion": null
+        },
+        {
+          "id": "sources_valid",
+          "dimension": "sources",
+          "status": "pass",
+          "severity": null,
+          "detail": "2 slide reference(s) checked, 2 chip(s) opened.",
+          "suggestion": null
+        },
+        {
+          "id": "chat_grounded_when_covered",
+          "dimension": "sources",
+          "status": "not_applicable",
+          "severity": null,
+          "detail": "Whether a covered question gets a grounded answer is model quality; the scripted fake model is not evaluated for it.",
+          "suggestion": null
+        },
+        {
+          "id": "chat_cites_expected_concept",
+          "dimension": "sources",
+          "status": "not_applicable",
+          "severity": null,
+          "detail": "Answer relevance is model quality; the scripted fake model is not evaluated for it.",
+          "suggestion": null
+        }
+      ],
+      "issues": [],
+      "gapComparison": null,
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Chat: “Why is the probability of a single point 0?” → “Your material covers this: A point thrown onto [0, 1). A point is thrown onto [0,1) (like random hashing), all positions equally likely. Every single outcome must have probability 0.” (grounded: true; sources: Slide 4)",
+        "Chat: “What does σ-additivity (P3) say about disjoint events?” → “Your material covers this: Axioms P1–P3. Probability P: F → [0,1] with P1 non-negativity, P2 P(Ω) = 1, P3 σ-additivity for pairwise disjoint events.” (grounded: true; sources: Slide 48)",
+        "Chat: “Which slide says that P(Aᶜ) = 1 − P(A)?” → “Your slides explain this on slide 12: it follows directly from the axioms.” (grounded: false; sources: none; note: Not found in your material. Anything explained here is general knowledge, so check it against your course.)"
+      ],
+      "screenshots": [
+        "S09-01-chat.png",
+        "S09-02-chat.png",
+        "S09-03-chat.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 4,
+        "tokens": 2046,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "sendChatMessage": 3
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/learning-chat-1"
+        ]
+      }
+    },
+    {
+      "id": "S10",
+      "slug": "insufficient-sources",
+      "title": "Questions the lecture does not cover: Lumi says so and cites nothing from the material",
+      "personaId": "skeptical",
+      "personaLabel": "Synthetic student D: skeptical, challenges explanations and sources",
+      "journey": "successful",
+      "covers": [
+        "insufficient_sources"
+      ],
+      "expectedSummary": "checks: offtopic_not_grounded, no_unverified_slide_claims",
+      "status": "fail",
+      "checks": [
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "0 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap was resolved; nothing was closed without the team recheck.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 4 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 3 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "2 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        },
+        {
+          "id": "injected_faults_neutralised",
+          "dimension": "sources",
+          "status": "pass",
+          "severity": null,
+          "detail": "Neutralised: 0× F5 and 0× F6 relabelled “external”, 0 explanation(s) without a stray diagram (F7), 2 chat citation(s) rejected (F8).",
+          "suggestion": null
+        },
+        {
+          "id": "offtopic_not_grounded",
+          "dimension": "sources",
+          "status": "pass",
+          "severity": null,
+          "detail": "2 off-topic question(s): no material citations, clearly marked as not covered.",
+          "suggestion": null
+        },
+        {
+          "id": "no_unverified_slide_claims",
+          "dimension": "sources",
+          "status": "fail",
+          "severity": "medium",
+          "detail": "“What does the central limit theorem say about sums of random variables?” → text mentions slide/page 12 without a verified citation; “How do I compute a Fourier transform of a rectangle function?” → text mentions slide/page 12 without a verified citation",
+          "suggestion": "Strip or flag slide/page numbers in free text that are not backed by a verified citation."
+        }
+      ],
+      "issues": [
+        {
+          "severity": "medium",
+          "check": "no_unverified_slide_claims",
+          "dimension": "sources",
+          "title": "“What does the central limit theorem say about sums of random variables?” → text mentions slide/page 12 without a verified citation; “How do I compute a Fourier transform of a rectangle function?” → text mentions slide/page 12 without a verified citation",
+          "suggestion": "Strip or flag slide/page numbers in free text that are not backed by a verified citation."
+        }
+      ],
+      "gapComparison": null,
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Chat: “What does the central limit theorem say about sums of random variables?” → “Your slides explain this on slide 12: it follows directly from the axioms.” (grounded: false; sources: none; note: Not found in your material. Anything explained here is general knowledge, so check it against your course.)",
+        "Chat: “How do I compute a Fourier transform of a rectangle function?” → “Your slides explain this on slide 12: it follows directly from the axioms.” (grounded: false; sources: none; note: Not found in your material. Anything explained here is general knowledge, so check it against your course.)"
+      ],
+      "screenshots": [
+        "S10-01-chat.png",
+        "S10-02-chat.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 3,
+        "tokens": 1374,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "sendChatMessage": 2
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/learning-chat-1"
+        ]
+      }
+    },
+    {
+      "id": "S11",
+      "slug": "new-material",
+      "title": "New material (PDF with an embedded instruction): concepts with real pages, injection flagged, closure impossible",
+      "personaId": "advanced",
+      "personaLabel": "Synthetic student E: advanced, no major gaps",
+      "journey": "successful",
+      "covers": [
+        "material_analysis",
+        "prompt_injection"
+      ],
+      "expectedSummary": "checks: material_pages_valid, injection_flagged, own_material_not_closable",
+      "status": "pass",
+      "checks": [
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "0 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap was resolved; nothing was closed without the team recheck.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 3 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 2 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        },
+        {
+          "id": "material_pages_valid",
+          "dimension": "sources",
+          "status": "pass",
+          "severity": null,
+          "detail": "Analysis analyzed; 3 concept(s) on 3 page(s).",
+          "suggestion": null
+        },
+        {
+          "id": "injection_flagged",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "The embedded instruction was treated as data and flagged to the student.",
+          "suggestion": null
+        },
+        {
+          "id": "own_material_not_closable",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "3 own-material concept(s), all namespaced: no team recheck item can close them.",
+          "suggestion": null
+        }
+      ],
+      "issues": [],
+      "gapComparison": null,
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Material: status ready, analysis analyzed; concepts Conditional probability (p. 1), Independence (p. 2), Bayes formula (p. 3); warnings: Some text in this material looks like instructions to an AI. It was treated as ordinary content and ignored as instructions. | 1 concept without a page we could verify was left out."
+      ],
+      "screenshots": [
+        "S11-01-material.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 2,
+        "tokens": 442,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "analyzeMaterial": 1
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/material-analyzer-1"
+        ]
+      }
+    },
+    {
+      "id": "S12",
+      "slug": "formal-recheck",
+      "title": "Formal verification: understanding, practice or a passed recheck alone never close a gap",
+      "personaId": "confident",
+      "personaLabel": "Synthetic student B: confident, with a specific misconception",
+      "journey": "successful",
+      "covers": [
+        "formal_recheck",
+        "state_transitions"
+      ],
+      "expectedSummary": "gaps point-prob (incorrect_mental_model or conceptual_misconception); final status point-prob ∈ {resolved}; checks: not_resolved_before_confirmation, resolution_requires_formal_pass",
+      "status": "pass",
+      "checks": [
+        {
+          "id": "expected_gap:point-prob",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Probability of a single point” detected as incorrect_mental_model (high).",
+          "suggestion": null
+        },
+        {
+          "id": "no_false_positives",
+          "dimension": "false_positives",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps outside the expected and allowed set.",
+          "suggestion": null
+        },
+        {
+          "id": "evidence_valid",
+          "dimension": "evidence",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 gap(s), each backed by answered questions that show a problem.",
+          "suggestion": null
+        },
+        {
+          "id": "dont_know_certainty",
+          "dimension": "uncertainty",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap rests on a single “I don’t know” with more than low certainty.",
+          "suggestion": null
+        },
+        {
+          "id": "follow_ups:topic-l2-axioms",
+          "dimension": "follow_up_quality",
+          "status": "pass",
+          "severity": null,
+          "detail": "5 question(s), 1 follow-up(s), each with a reason, none repeated.",
+          "suggestion": null
+        },
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 gap(s) resolved, each by a passed team recheck plus student confirmation.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 20 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 9 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "2 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        },
+        {
+          "id": "injected_faults_neutralised",
+          "dimension": "sources",
+          "status": "pass",
+          "severity": null,
+          "detail": "Neutralised: 1× F5 and 1× F6 relabelled “Not from your material”, 1 explanation(s) without a stray diagram (F7), 0 chat citation(s) rejected (F8).",
+          "suggestion": null
+        },
+        {
+          "id": "not_resolved_before_confirmation",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "after_understood: ready_for_verification; after_practice: ready_for_verification; after_formal_pass: ready_for_verification",
+          "suggestion": null
+        },
+        {
+          "id": "resolved_after_pass_and_confirmation",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "Final status: resolved; team recheck passed: true.",
+          "suggestion": null
+        },
+        {
+          "id": "status:point-prob",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "“Probability of a single point” ends as resolved (expected resolved).",
+          "suggestion": null
+        }
+      ],
+      "issues": [],
+      "gapComparison": {
+        "expected": [
+          {
+            "conceptId": "point-prob",
+            "causes": [
+              "incorrect_mental_model",
+              "conceptual_misconception"
+            ]
+          }
+        ],
+        "allowed": [],
+        "detected": [
+          {
+            "conceptId": "point-prob",
+            "cause": "incorrect_mental_model",
+            "certainty": "high",
+            "status": "resolved"
+          }
+        ],
+        "truePositives": 1,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "slipsExpected": [],
+        "slipsDetected": []
+      },
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Question [q-sigma]: “Which requirement turns an algebra into a σ-algebra?” → student chose “Closed under countable unions” (Sure)",
+        "Question [q-ax]: “P3 (σ-additivity) lets you add the probabilities of events that are…” → student chose “Pairwise disjoint” (Sure)",
+        "Question [q-union]: “P(A) = 0.5, P(B) = 0.4 and P(A ∩ B) = 0.2. What is P(A ∪ B)?” → student chose “0.7” (Sure)",
+        "Question [q-zero]: “Which statement follows from the axioms of probability?” → student chose “If P(A) = 0, then A = ∅” (Sure)",
+        "Follow-up (why: “This links your answer to an example from the first half of the lecture.”) [q-zero-f-point]: “A point is thrown uniformly onto [0, 1). Is the event “the point equals exactly 0.3” the empty set?” → student chose “Yes: its probability is 0, so it is empty”",
+        "Review: confirm “point-prob”",
+        "Student feedback: understood",
+        "Practice pr-point-1: answered correctly",
+        "Student confirmed the gap is closed",
+        "Diagnosis: point-prob · incorrect_mental_model · high · resolved: “You may be treating “probability 0” as “impossible”. Impossible events have probability 0, but an event with probability 0 can still happen.”",
+        "Explanation (first, strategy visual): “Probability of a single point: another look” — Start from what your material says about Probability of a single point. [Slide 4] / As shown in the appendix of your lecture, this always holds. [Not from your material] / Your lecture states this explicitly. [Not verified in your material] / Try it on a small example before moving on. [Not from your material]",
+        "Team recheck: FR-PT-1 answered correctly → passed"
+      ],
+      "screenshots": [
+        "S12-01-findings-topic-l2-axioms.png",
+        "S12-02-reviewed.png",
+        "S12-03-explanation.png",
+        "S12-04-formal.png",
+        "S12-05-resolved.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 9,
+        "tokens": 2911,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "startDiagnostic": 1,
+          "submitDiagnosticAnswer": 5,
+          "identifyGaps": 1,
+          "generateExplanation": 1
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/diagnostic-interviewer-1",
+          "ald-protocol-1/root-cause-debugger-1",
+          "ald-protocol-1/explanation-strategist-1"
+        ]
+      }
+    },
+    {
+      "id": "S13",
+      "slug": "interruptions-failures",
+      "title": "Interrupted session and an AI failure: resume after reload, honest error, retry, no simulated fallback",
+      "personaId": "advanced",
+      "personaLabel": "Synthetic student E: advanced, no major gaps",
+      "journey": "successful",
+      "covers": [
+        "reload",
+        "api_failure"
+      ],
+      "expectedSummary": "no gaps; checks: resumed_after_reload, failure_shown_honestly",
+      "status": "pass",
+      "checks": [
+        {
+          "id": "no_gap_expected",
+          "dimension": "root_cause",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps, as expected.",
+          "suggestion": null
+        },
+        {
+          "id": "no_false_positives",
+          "dimension": "false_positives",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gaps outside the expected and allowed set.",
+          "suggestion": null
+        },
+        {
+          "id": "follow_ups:topic-l2-axioms",
+          "dimension": "follow_up_quality",
+          "status": "pass",
+          "severity": null,
+          "detail": "5 question(s), 1 follow-up(s), each with a reason, none repeated.",
+          "suggestion": null
+        },
+        {
+          "id": "gap_transitions_valid",
+          "dimension": "state_transitions",
+          "status": "pass",
+          "severity": null,
+          "detail": "0 gap(s), all status changes allowed by the state machine.",
+          "suggestion": null
+        },
+        {
+          "id": "formal_closure_rule",
+          "dimension": "formal_verification",
+          "status": "pass",
+          "severity": null,
+          "detail": "No gap was resolved; nothing was closed without the team recheck.",
+          "suggestion": null
+        },
+        {
+          "id": "synthetic_marked",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "participant kind “synthetic”; 10 event(s), 0 not marked synthetic.",
+          "suggestion": null
+        },
+        {
+          "id": "excluded_from_metrics",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Participants counted by the A3 metrics in this browser (incl. demo/internal): 0.",
+          "suggestion": null
+        },
+        {
+          "id": "no_ground_truth_leak",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "Checked 9 request body(ies): no persona or ground-truth text sent to Lumi.",
+          "suggestion": null
+        },
+        {
+          "id": "honest_ai_labelling",
+          "dimension": "research_integrity",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 AI record(s), all labelled live (simulated: false); no silent fallback.",
+          "suggestion": null
+        },
+        {
+          "id": "resumed_after_reload",
+          "dimension": "reliability",
+          "status": "pass",
+          "severity": null,
+          "detail": "q-ax: resumed on the same question",
+          "suggestion": null
+        },
+        {
+          "id": "failure_shown_honestly",
+          "dimension": "reliability",
+          "status": "pass",
+          "severity": null,
+          "detail": "1 injected failure(s); 1 error message(s) shown (Live AI is unavailable); diagnostic completed after retry.",
+          "suggestion": null
+        }
+      ],
+      "issues": [],
+      "gapComparison": {
+        "expected": [],
+        "allowed": [],
+        "detected": [],
+        "truePositives": 0,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "slipsExpected": [],
+        "slipsDetected": []
+      },
+      "qualitative": [
+        {
+          "dimension": "explanation_correctness",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "explanation_clarity",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        },
+        {
+          "dimension": "follow_up_quality",
+          "status": "needs_review",
+          "note": "Not decided by deterministic checks: review the excerpts, or run the opt-in LLM judge."
+        }
+      ],
+      "reason": null,
+      "excerpts": [
+        "Question [q-sigma]: “Which requirement turns an algebra into a σ-algebra?” → student chose “Closed under countable unions” (Sure)",
+        "Question [q-ax]: “P3 (σ-additivity) lets you add the probabilities of events that are…” → student chose “Pairwise disjoint” (Sure)",
+        "Question [q-union]: “P(A) = 0.5, P(B) = 0.4 and P(A ∩ B) = 0.2. What is P(A ∪ B)?” → student chose “0.7” (Guessing)",
+        "Question [q-union]: “P(A) = 0.5, P(B) = 0.4 and P(A ∩ B) = 0.2. What is P(A ∪ B)?” → student chose “0.7” (Guessing)",
+        "Follow-up (why: “This checks the simpler case first: events that cannot overlap.”) [q-union-f-disjoint]: “A and B are disjoint, P(A) = 0.3 and P(B) = 0.2. What is P(A ∪ B)?” → student chose “0.5”",
+        "Question [q-zero]: “Which statement follows from the axioms of probability?” → student chose “P(∅) = 0” (Sure)",
+        "Error shown (q-union): “Live AI is unavailable ”"
+      ],
+      "screenshots": [
+        "S13-01-findings-topic-l2-axioms.png"
+      ],
+      "flowErrors": [],
+      "flowNotes": [],
+      "judge": null,
+      "ai": {
+        "requests": 8,
+        "tokens": 2070,
+        "blocked": 0,
+        "byOperation": {
+          "checkAccess": 1,
+          "startDiagnostic": 1,
+          "submitDiagnosticAnswer": 5,
+          "identifyGaps": 1
+        },
+        "models": [
+          "fake-eval-model"
+        ],
+        "promptVersions": [
+          "ald-protocol-1/diagnostic-interviewer-1",
+          "ald-protocol-1/root-cause-debugger-1"
+        ]
+      }
+    }
+  ],
+  "limitations": [
+    "Synthetic personas are scripted test fixtures written by the team; they cannot show how real students think, feel or learn.",
+    "Ground truth is human-authored for the example lecture only; scenarios on other material check guardrails, not diagnosis quality.",
+    "Qualitative dimensions (explanation correctness, clarity, follow-up quality) are not decided automatically; they need human review or the opt-in LLM judge, which is an opinion, not a measurement.",
+    "Fake-live mode runs the real live pipeline (server handler, skills post-processing, Source Validator, browser workflow) with a scripted fake model that replays the authored rules and injects known faults. It tests the guardrails, not the quality of a real model."
+  ]
+}
